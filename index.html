@@ -8,7 +8,7 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/GowunDodum-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=35">
+<link rel="stylesheet" href="css/style.css?v=36">
 </head>
 <body>
 <div id="wrap">
@@ -72,7 +72,7 @@
         </div>
       </div>
       <div class="card call-card" id="m-call"></div>
-      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div class="netpath" id="m-path"></div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
+      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div class="netpath" id="m-path"></div><div class="tri" id="m-tri"></div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
       <div class="toolbar">
         <button class="chip tool on" id="t-front">🖥️ 앞에서 보기</button>
         <button class="chip tool" id="t-back">🔌 뒤에서 보기</button>
@@ -85,12 +85,6 @@
       <div class="hold" id="m-hold"><svg width="64" height="64"><circle cx="32" cy="32" r="26" class="hold-bg"/><circle cx="32" cy="32" r="26" class="hold-fg" id="m-hold-fg"/></svg><span>꾹…</span></div>
       <!-- 훈련소: 크게 그린 모니터 -->
       <div id="drill"><div class="drill-screen" id="drill-screen"></div><div class="drill-stand"></div></div>
-      <!-- 인터넷 상황실: 말 바로잡기 -->
-      <div class="quiz" id="m-quiz"><div class="card quiz-card">
-        <div class="title quiz-h">🔤 말 바로잡기</div>
-        <p id="m-quiz-q"></p>
-        <div class="quiz-opts" id="m-quiz-opts"></div>
-      </div></div>
       <div class="quiz" id="m-explain"><div class="card quiz-card explain-card">
         <div class="title quiz-h">📘 알고 가기 · 화면은 어디서 나올까?</div>
         <svg class="explain-pic" viewBox="0 0 640 210" aria-hidden="true">
@@ -150,6 +144,7 @@
             <div class="os-netfly" id="os-netfly">
               <div class="title">네트워크</div>
               <div class="os-netstat" id="os-netstat"></div>
+              <div id="os-wlist"></div>
               <div class="os-togs" id="os-togs"><button class="os-tog" id="os-twifi">📶<br>와이파이</button><button class="os-tog" id="os-tair">✈️<br>비행기 모드</button></div>
             </div>
             <div class="os-win" id="os-doc">
@@ -202,15 +197,15 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=35"></script>
-<script src="js/sim.js?v=35"></script>
-<script src="js/missions.js?v=35"></script>
-<script src="js/art.js?v=35"></script>
-<script src="js/sound.js?v=35"></script>
-<script src="js/screens.js?v=35"></script>
-<script src="js/train.js?v=35"></script>
-<script src="js/desk.js?v=35"></script>
-<script src="js/mission.js?v=35"></script>
-<script src="js/main.js?v=35"></script>
+<script src="js/iso.js?v=36"></script>
+<script src="js/sim.js?v=36"></script>
+<script src="js/missions.js?v=36"></script>
+<script src="js/art.js?v=36"></script>
+<script src="js/sound.js?v=36"></script>
+<script src="js/screens.js?v=36"></script>
+<script src="js/train.js?v=36"></script>
+<script src="js/desk.js?v=36"></script>
+<script src="js/mission.js?v=36"></script>
+<script src="js/main.js?v=36"></script>
 </body>
 </html>

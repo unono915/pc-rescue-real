@@ -21,8 +21,8 @@
       desc: '본체와 모니터, 멀티탭. 불빛을 살펴보고 알맞은 버튼을 눌러요.' },
     { id: 'connect', road: 'hw', name: '연결실', icon: '🔌', sub: '모니터 선·USB', color: '#DCEBFA', ready: true,
       desc: '본체 뒤로 돌아가 모니터 선, 마우스·키보드 선, 이어폰 선을 알맞은 구멍에 꽂아요.' },
-    { id: 'net', road: 'hw', name: '인터넷 상황실', icon: '📶', sub: '인터넷 ≠ 와이파이', color: '#E6F5EE', ready: true,
-      desc: '인터넷 ≠ 와이파이! 기기 → 랜선·와이파이 → 공유기 → 바깥 인터넷 → 사이트. 길에서 끊긴 곳을 찾고, 친구 말 속 단어를 바로잡아요.' },
+    { id: 'net', road: 'hw', name: '인터넷 상황실', icon: '📶', sub: '어디가 끊겼을까', color: '#E6F5EE', ready: true,
+      desc: '인터넷이 안 될 때 어디부터 볼까요? 먼저 인터넷이 오는 길을 직접 끊어 보고, 나만 안 되나 · 모두 안 되나 · 그 사이트만 안 되나를 가려서 고쳐요.' },
     { id: 'window', road: 'pc', name: '창·파일실', icon: '🪟', sub: '창 다루기·저장', color: '#ECE6FA', ready: true,
       desc: '창이 꺼졌다고요? 숨었거나 내려갔을 뿐! 최소화·최대화·창 옮기기, 다운로드 폴더, 저장 위치, 휴지통 복원, 창 분할을 마우스로 직접 해요.' },
     { id: 'keys', road: 'pc', name: '단축키 도장', icon: '🥋', sub: 'Ctrl+C·V·Z', color: '#FFE3EC', ready: true,
@@ -387,99 +387,99 @@
         thanks: '키 두 번이면 끝이네요!'
       }
     ],
-    // 인터넷 상황실: init.net 이 있으면 인터넷 층이 켜진다 (sim.js N1~N8).
-    // 고친 뒤에는 quiz(말 바로잡기)로 끝난다. tellOk: 선생님께 알리는 것이 정답인 출동.
+    // 인터넷 상황실: init.net 이 있으면 인터넷 층이 켜진다 (sim.js N1~N9).
+    // 첫 칸(net-0)은 인터넷 길을 직접 끊어 보는 훈련(js/train.js 의 netRoad). 그다음 출동은 모두 같은 순서로 푼다:
+    //   살펴보기(checks) → 어디 문제인지 고르기(where: mine 내 컴퓨터만 / all 공유기·바깥 / site 그 사이트만) → 고치기(next 가 할 일을 알려 준다)
+    // act: 고칠 것이 없을 때 next 대신 할 일을 고르는 물음. tellOk: 선생님께 알리는 것이 정답인 출동. home: 집(선생님께 알리기 없음)
+    // guide: 다음에 누를 질문을 반짝여 준다. hints 는 고치는 단계에서만 쓴다.
     net: [
       {
-        id: 'net-1', skill: '랜선 ≠ 와이파이', student: '하린', seat: 4, face: '👩‍🎓', faceBg: '#E6F5EE',
-        call: '와이파이가 고장났어요!\n인터넷이 하나도 안 돼요.',
-        init: { net: {}, cables: { lan: null } }, loose: ['lan'], good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 100,
+        id: 'net-0', drill: 'netRoad', skill: '인터넷이 오는 길', student: '이음', role: '인터넷 담당 선배', face: '🧑‍🔧', faceBg: '#E6F5EE',
+        call: '고치기 전에 먼저 길을 알아야죠!\n인터넷이 오는 길을 직접 끊어 봐요.', init: {}, time: 240,
+        hints: [{ text: '왼쪽 <b>훈련 목표</b>에 적힌 것을 그림에서 찾아 눌러 봐요.' },
+                { text: '반짝이는 곳을 눌러요.' }],
+        learn: '<b>나만</b> 안 되면 → 내 컴퓨터 쪽(랜선·와이파이)<br><b>모두</b> 안 되면 → 공유기나 바깥 인터넷<br><b>한 사이트만</b> 안 되면 → 그 사이트',
+        thanks: '이제 길을 알았으니 출동할 준비 끝!'
+      },
+      {
+        id: 'net-1', skill: '빠진 랜선', student: '하린', seat: 4, face: '👩‍🎓', faceBg: '#E6F5EE', guide: true, where: 'mine',
+        call: '발표 자료를 찾아야 하는데\n인터넷이 안 돼요. 와이파이 고장인가요?',
+        init: { net: {}, cables: { lan: null } }, loose: ['lan'], good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 200,
         win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
-        hints: [{ text: '화면 오른쪽 아래 <b>연결 아이콘</b>과 <b>공유기 불빛</b>을 살펴보세요. 이 컴퓨터는 무엇으로 인터넷에 이어져 있을까요?' },
-                { text: '아이콘이 “랜선 연결 안 됨”이에요. <b>뒤에서 보기</b>에서 노란 랜선을 본체의 랜선 구멍에 꽂으세요.', target: 'viewBack' }],
-        quiz: { q: '하린이는 <b>“와이파이가 고장”</b>이라고 했어요.<br>진짜로 끊겼던 곳은?',
-                opts: [{ t: '📶 와이파이', no: '이 컴퓨터는 와이파이를 안 써요. 선으로 이어져 있어요!' }, { t: '🔗 랜선', ok: true },
-                       { t: '📡 공유기', no: '공유기 불빛은 평소대로였어요.' }, { t: '🌐 인터넷 전체', no: '옆 친구는 인터넷이 잘 됐어요.' }] },
-        learn: '컴퓨터실 컴퓨터는 대부분 <b>랜선</b>으로 인터넷에 이어져요.<br><b>와이파이</b>는 선 없이 공유기와 잇는 방법일 뿐, 인터넷 그 자체가 아니에요.',
-        thanks: '와이파이가 아니라 랜선이었구나!'
+        next: '<b>🔌 뒤에서 보기</b>를 눌러 빠진 <b>랜선</b>을 꽂아요.',
+        hints: [{ text: '이 컴퓨터는 와이파이가 아니라 <b>랜선</b>으로 이어져요. 본체 <b>뒤</b>에서 노란 선을 찾아봐요.' },
+                { text: '<b>뒤에서 보기</b>에서 바닥에 떨어진 노란 랜선을 본체의 <b>랜선</b> 구멍까지 끌어요.', target: 'viewBack' }],
+        learn: '<b>나만</b> 안 되면 내 컴퓨터 쪽! 컴퓨터실 컴퓨터는 와이파이가 아니라 <b>랜선</b>으로 이어진 것이 많아요. 선이 빠졌는지 먼저 봐요.',
+        thanks: '선이 빠졌던 거구나! 자료 찾을게요.'
       },
       {
-        id: 'net-2', skill: '브라우저 다시 열기', student: '유나', seat: 9, face: '👧', faceBg: '#FFE3EC',
-        call: '인터넷을 실수로 꺼 버렸어요!\n✕ 눌렀더니 다 사라졌어요 😢',
-        init: { net: { browser: false } }, time: 90,
-        win: (st) => st.net.browser && st.net.shown === 'ok',
-        hints: [{ text: '화면을 눌러 크게 보세요. 인터넷이 꺼진 걸까요, 인터넷을 <b>보여 주던 프로그램</b>이 닫힌 걸까요?' },
-                { text: '화면 아래 작업 표시줄의 🌐 <b>브라우저</b>를 누르거나, 바탕화면 브라우저 아이콘을 빠르게 두 번 눌러요.', target: 'browser' }],
-        quiz: { q: '유나는 <b>“인터넷을 꺼 버렸다”</b>고 했어요.<br>진짜로 꺼졌던 것은?',
-                opts: [{ t: '🌐 인터넷', no: '연결 아이콘은 계속 “인터넷 됨”이었어요.' }, { t: '🧭 브라우저(프로그램)', ok: true },
-                       { t: '📡 공유기', no: '공유기는 아무도 안 건드렸어요.' }, { t: '💻 컴퓨터', no: '컴퓨터는 계속 켜져 있었어요.' }] },
-        learn: '<b>브라우저</b>는 인터넷 사이트를 보여 주는 <b>프로그램</b>이에요.<br>✕로 닫아도 인터넷은 그대로! 작업 표시줄에서 다시 열면 돼요.',
-        thanks: '인터넷을 끈 게 아니라 창을 닫은 거였네요!'
-      },
-      {
-        id: 'net-3', skill: 'F5 새로고침', student: '도현', seat: 2, face: '🧑‍🎓', faceBg: '#DCEBFA',
-        call: '선생님이 방금 과제 올렸대요.\n인터넷 고장인지 저만 안 보여요!',
-        init: { net: { stale: true, newPost: '[과제] 과학 탐구 보고서 — 금요일까지' } }, time: 90,
-        win: (st) => !st.net.stale && st.net.shown === 'ok',
-        hints: [{ text: '연결 아이콘은 괜찮은지 보고, 화면을 크게 열어 보세요. 이 화면은 <b>언제</b> 열어 둔 걸까요?' },
-                { text: '열어 둔 화면은 저절로 바뀌지 않아요. 키보드 <b>F5</b>를 누르거나 주소창 옆 <b>↻</b>를 눌러요.', target: 'reload' }],
-        quiz: { q: '도현이는 <b>“인터넷 고장”</b>이라고 했어요.<br>진짜 이유는?',
-                opts: [{ t: '🌐 인터넷이 끊김', no: '인터넷은 처음부터 잘 됐어요. 연결 아이콘을 보세요!' }, { t: '🔄 옛날 화면 그대로였음', ok: true },
-                       { t: '📶 와이파이 고장', no: '이 컴퓨터는 랜선이고, 연결도 잘 돼 있었어요.' }, { t: '🏫 사이트 고장', no: '사이트는 잘 열렸어요. 새 글을 아직 안 받아 왔을 뿐!' }] },
-        learn: '열어 둔 화면은 <b>저절로 바뀌지 않아요</b>.<br><b>F5</b>(또는 ↻)로 <b>새로고침</b>하면 새 내용을 다시 받아 와요.',
-        thanks: '과제 떴어요! F5 하나로 되네요.'
-      },
-      {
-        id: 'net-4', skill: '한 사이트만 안 될 때', student: '지호', seat: 11, face: '🧑', faceBg: '#FFF0C2',
-        call: '인터넷이 고장났어요!\n학교 누리집이 안 열려요.',
-        init: { net: { down: { school: true } } }, time: 100,
-        win: (st) => st.net.otherOk,
-        hints: [{ text: '연결 아이콘·공유기·옆 친구를 살펴보세요. 그리고 <b>다른 사이트</b>는 열리는지 확인해 봐요.' },
-                { text: '화면을 크게 열고, 바로가기 줄의 🔎 <b>찾아봐 검색</b>을 눌러 보세요. 열리면 내 인터넷은 멀쩡해요!', target: 'search' }],
-        quiz: { q: '지호는 <b>“인터넷이 고장”</b>이라고 했어요.<br>진짜로 문제였던 곳은?',
-                opts: [{ t: '🌐 인터넷', no: '다른 사이트는 잘 열렸어요. 인터넷은 멀쩡해요!' }, { t: '📡 공유기', no: '공유기 불빛도 평소대로였어요.' },
-                       { t: '🏫 학교 누리집(그 사이트)', ok: true }, { t: '💻 지호 컴퓨터', no: '같은 컴퓨터로 다른 사이트는 열렸어요.' }] },
-        learn: '<b>한 사이트만</b> 안 열리면 그 사이트 문제예요. <b>다른 사이트</b>가 열리는지 먼저 봐요.<br>공유기나 컴퓨터를 끄지 말고, 잠시 뒤에 다시!',
-        thanks: '누리집이 점검 중이었구나. 이따 다시 볼게요!'
-      },
-      {
-        id: 'net-5', skill: '비행기 모드', student: '수빈', seat: 6, face: '👩‍🎓', faceBg: '#ECE6FA',
-        call: '이 컴퓨터는 와이파이를 쓰는데\n와이파이가 아예 안 잡혀요!',
-        init: { net: { link: 'wifi', airplane: true } }, time: 90,
-        win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
-        hints: [{ text: '화면 오른쪽 아래 <b>연결 아이콘</b> 모양을 살펴보세요. 와이파이 부채꼴 대신 무엇이 보이나요?' },
-                { text: '아이콘이 ✈️ 비행기예요! 화면을 크게 열고 연결 아이콘을 눌러 <b>비행기 모드</b>를 끄거나 <b>와이파이</b>를 다시 켜요.', target: 'neticon' }],
-        quiz: { q: '수빈이는 <b>“와이파이가 안 잡힌다”</b>고 했어요.<br>와이파이를 막고 있던 것은?',
-                opts: [{ t: '📡 공유기', no: '공유기는 잘 켜져 있었어요. 옆 친구는 인터넷이 잘 됐잖아요!' }, { t: '✈️ 비행기 모드', ok: true },
-                       { t: '🔗 랜선', no: '이 컴퓨터는 랜선이 아니라 와이파이로 이어져요.' }, { t: '🌐 인터넷 전체', no: '다른 기기는 인터넷이 잘 됐어요.' }] },
-        learn: '<b>비행기 모드</b>를 켜면 와이파이가 꺼져요.<br>연결 아이콘이 <b>✈️</b>면 눌러서 비행기 모드를 끄거나 와이파이를 다시 켜요.',
-        thanks: '비행기 모드가 왜 켜져 있었지? 고마워요!'
-      },
-      {
-        id: 'net-6', skill: '공유기 다시 켜기', student: '준서', role: '우리 집 동생 · 집 공유기', face: '🧒', faceBg: '#FFE3B8',
-        call: '와이파이는 연결됐다는데\n인터넷이 하나도 안 돼!',
-        init: { net: { link: 'wifi', routerHung: true, routerOk: true } }, time: 120,
-        win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
-        hints: [{ text: '와이파이는 <b>기기 ↔ 공유기</b>, 인터넷은 <b>공유기 ↔ 바깥세상</b>이에요. 공유기 불빛을 살펴보세요.' },
-                { text: '인터넷 불빛만 평소와 달라요. 공유기 <b>전원 버튼</b>을 눌러 끄고, 잠깐 기다렸다 다시 켜요.', target: 'router' }],
-        quiz: { q: '준서는 <b>“와이파이는 됐는데 인터넷이 안 된다”</b>고 했어요.<br>멈춰 있던 곳은?',
-                opts: [{ t: '📶 와이파이', no: '와이파이는 처음부터 “연결됨”이었어요.' }, { t: '💻 컴퓨터', no: '옆 사람 기기도 안 됐어요. 컴퓨터 하나의 문제가 아니에요.' },
-                       { t: '📡 공유기', ok: true }, { t: '🧭 브라우저', no: '브라우저는 잘 열렸어요. 받아 올 길이 막혔던 거예요.' }] },
-        learn: '와이파이 <b>연결됨</b> ≠ 인터넷 <b>됨</b>! 집 공유기가 멈추면 <b>끄고 → 잠깐 기다렸다 → 켜기</b>.<br>RESET 구멍은 설정이 지워지니 누르지 않아요. 학교 공유기는 선생님께!',
-        thanks: '된다! 공유기도 가끔 쉬어야 하는구나.'
-      },
-      {
-        id: 'net-7', skill: '모두 안 될 때', student: '서진', seat: 5, face: '🧑‍🎓', faceBg: '#FFD9CF',
-        call: '인터넷이 안 돼요!\n공유기 껐다 켜 볼까요?',
-        init: { net: { outside: false } }, tellOk: true, time: 100,
+        id: 'net-7', skill: '모두 안 될 때', student: '서진', seat: 5, face: '🧑‍🎓', faceBg: '#FFD9CF', where: 'all',
+        call: '온라인 퀴즈가 곧 시작인데 안 열려요!\n공유기를 껐다 켜 볼까요?',
+        init: { net: { outside: false } }, tellOk: true, time: 180,
         win: (st) => st.net.told,
-        hints: [{ text: '나만 안 되는지, <b>모두</b> 안 되는지부터 봐요. 옆 친구 기기와 공유기 불빛을 살펴보세요.' },
-                { text: '옆 친구도 안 되고 공유기 인터넷 불빛도 꺼져 있어요. 학교 밖 인터넷 문제예요. <b>🙋 선생님께 알리기</b>!', target: 'tell' }],
-        quiz: { q: '서진이는 <b>“공유기를 껐다 켜 볼까?”</b> 했어요.<br>진짜로 끊긴 곳은?',
-                opts: [{ t: '🔗 랜선', no: '랜선은 잘 꽂혀 있었어요.' }, { t: '💻 서진이 컴퓨터', no: '옆 친구들도 다 안 됐어요.' },
-                       { t: '🌐 학교 밖 인터넷(통신사)', ok: true }, { t: '🧭 브라우저', no: '브라우저는 잘 열렸어요.' }] },
-        learn: '<b>모두</b> 안 되면 내 컴퓨터 문제가 아니에요. 학교 밖 인터넷(통신사) 쪽일 수 있어요.<br>학교 기계는 만지지 말고 <b>선생님께 알리기</b>!',
-        thanks: '우리 반 전체가 안 됐구나. 선생님이 연락하신대요!'
+        next: '우리 반이 모두 안 돼요. 학교 공유기는 누가 관리할까요? 아래 단추에서 할 일을 골라요.',
+        hints: [{ text: '우리 반이 모두 안 되면 학생이 고칠 수 없어요. 누구에게 알리면 좋을까요?' },
+                { text: '아래쪽 <b>🙋 선생님께 알리기</b>를 눌러요.', target: 'tell' }],
+        learn: '<b>모두</b> 안 되면 내 컴퓨터 문제가 아니에요. 학교에서는 기계를 만지지 말고 <b>“옆 친구도 안 돼요”</b>라고 선생님께 알려요.',
+        thanks: '선생님이 바로 알아보신대요!'
+      },
+      {
+        id: 'net-4', skill: '한 사이트만 안 될 때', student: '지호', seat: 11, face: '🧑', faceBg: '#FFF0C2', where: 'site',
+        call: '급식표를 보려는데\n학교 누리집이 안 열려요!',
+        init: { net: { down: { school: true } } }, time: 180,
+        win: (st) => st.net.waited,
+        tellNo: '선생님: “알려 줘서 고마워. 왜 안 열리는지 같이 살펴볼까?”',
+        act: { q: '누리집이 점검 중이래요. 지호에게 뭐라고 할까요?',
+               opts: [{ t: '⏳ 조금 뒤에 다시 열어 봐', ok: true }, { t: '📡 공유기를 껐다 켜', no: '다른 사이트는 잘 열려요. 공유기를 끄면 모두의 인터넷이 끊겨요!' },
+                      { t: '💻 컴퓨터를 다시 켜', no: '내 컴퓨터는 멀쩡해요. 다시 켜도 누리집은 아직 점검 중이에요.' }] },
+        hints: [{ text: '고장 난 건 내 컴퓨터도 공유기도 아니에요. 점검이 끝나면 저절로 열려요.' }],
+        learn: '<b>다른 사이트는 열리는데 하나만</b> 안 열리면 그 사이트 문제예요. 내 기계는 그대로 두고 조금 뒤에 다시 열어 봐요.',
+        thanks: '점검 중이었구나. 이따 다시 볼게요!'
+      },
+      {
+        id: 'net-8', skill: '와이파이 잇기', student: '유나', seat: 9, face: '👧', faceBg: '#FFE3EC', where: 'mine',
+        call: '새로 받은 컴퓨터예요. 와이파이로 쓴다는데\n목록에 이름이 여러 개라 모르겠어요!',
+        init: { net: { link: 'wifi', joined: false } }, time: 220,
+        win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
+        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b>📶</b>에서 우리 학교 와이파이에 이어요.',
+        hints: [{ text: '화면을 눌러 크게 보고 오른쪽 아래 <b>📶 연결 아이콘</b>을 눌러 봐요. 칠판 메모에 이름과 비밀번호가 있어요.' },
+                { text: '반짝이는 <b>📶</b>을 누르고 → <b>하나중-학생</b> → 비밀번호 <b>hana2026</b> → 연결.', target: 'neticon' }],
+        learn: '와이파이는 <b>이름을 고르고 비밀번호</b>를 넣어야 이어져요. 비밀번호가 없어도 <b>누가 만든지 모르는 와이파이</b>에는 잇지 않아요.',
+        thanks: '연결됐어요! 아무 데나 이으면 안 되는구나.'
+      },
+      {
+        id: 'net-5', skill: '비행기 모드', student: '수빈', seat: 6, face: '👩‍🎓', faceBg: '#ECE6FA', where: 'mine',
+        call: '어제까지 와이파이가 잘 됐는데\n오늘은 아예 안 잡혀요!',
+        init: { net: { link: 'wifi', airplane: true } }, time: 180,
+        win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
+        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b>✈️</b>를 눌러 꺼요.',
+        hints: [{ text: '연결 아이콘이 <b>✈️</b> 모양이면 와이파이가 꺼져 있어요. 화면을 크게 열어 그 아이콘을 눌러 봐요.' },
+                { text: '반짝이는 <b>✈️</b>를 누르고 <b>비행기 모드</b>를 꺼요.', target: 'neticon' }],
+        learn: '<b>✈️ 비행기 모드</b>를 켜면 와이파이가 꺼져요. 노트북·태블릿·휴대폰에서 갑자기 안 잡히면 ✈️부터 확인!',
+        thanks: '나도 모르게 눌렀나 봐요. 고마워요!'
+      },
+      {
+        id: 'net-6', skill: '집 공유기 다시 켜기', student: '준서', role: '우리 집 동생 · 집에서', face: '🧒', faceBg: '#FFE3B8', where: 'all', home: true, mate: '가족 휴대폰',
+        call: '영상 보던 중에 멈췄어!\n와이파이는 연결됐다고 나오는데…',
+        init: { net: { link: 'wifi', routerHung: true, routerOk: true, ssid: '우리집-와이파이' } }, time: 220,
+        win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
+        next: '집 공유기라면 껐다 켜도 돼요. <b>공유기의 빨간 버튼</b>으로 끄고, 셋을 센 뒤 다시 켜요.',
+        hints: [{ text: '책상 오른쪽 <b>공유기</b>의 빨간 전원 버튼을 눌러 꺼요. 바로 켜지 말고 조금 기다려요.' },
+                { text: '반짝이는 <b>전원 버튼</b>을 눌러 끄고, “이제 켜도 돼요!”가 나오면 다시 눌러요. RESET 은 누르지 않아요.', target: 'router' }],
+        learn: '와이파이는 <b>공유기까지만</b> 이어 줘요. 공유기가 멈추면 와이파이가 연결돼 있어도 인터넷은 안 돼요.<br>집에서는 <b>끄고 → 잠깐 기다렸다 → 켜기</b>. RESET 은 누르지 않아요.',
+        thanks: '다시 나온다! 구조대 최고!'
+      },
+      {
+        id: 'net-3', skill: 'F5 새로고침', student: '도현', seat: 2, face: '🧑‍🎓', faceBg: '#DCEBFA', where: 'mine', checks: ['others', 'net'],
+        call: '선생님이 방금 과제를 올리셨다는데\n제 화면에는 안 보여요!',
+        mateOk: '옆 친구 화면에는 새 과제 글이 보여요', whereNo: { site: '옆 친구는 같은 사이트에서 새 글을 봤어요. 사이트는 멀쩡해요.' },
+        init: { net: { stale: true, newPost: '[과제] 과학 탐구 보고서 — 금요일까지' } }, time: 160,
+        win: (st) => !st.net.stale && st.net.shown === 'ok' && st.net.site === 'school',
+        next: '연결은 멀쩡해요. 이 화면은 <b>언제</b> 열어 둔 걸까요? 화면을 크게 보고 새로 받아 와요.',
+        hints: [{ text: '열어 둔 화면은 저절로 바뀌지 않아요. 키보드 <b>F5</b>를 누르면 새로 받아 와요.' },
+                { text: '화면을 크게 열고 주소창 옆 반짝이는 <b>↻</b>를 눌러요. F5 와 같아요.', target: 'reload' }],
+        learn: '열어 둔 화면은 <b>저절로 바뀌지 않아요</b>. 새 글이 안 보이면 <b>F5</b>(또는 ↻)로 새로 받아 와요.',
+        thanks: '과제 떴어요! F5 하나로 되네요.'
       }
     ],
 
@@ -665,6 +665,10 @@
   const B = { view: 'back', say: '먼저 <b>뒤에서 보기</b>로 본체 뒤를 봐요.' };
   const F = { view: 'front', say: '<b>앞에서 보기</b>로 돌아와요.' };
   const OPEN = { hot: 'screen', say: '화면을 눌러 <b>크게</b> 봐요.' };
+  // 인터넷 상황실: 세 가지 살펴보기 → 어디 문제인지 고르기
+  const CHK = (k, say) => ({ ui: `[data-chk=${k}]`, say });
+  const GUESS = (w, say) => ({ ui: `[data-pick=${w}]`, say });
+  const LOOK3 = (mate) => [CHK('others', mate || '먼저 <b>옆 친구</b>도 안 되는지 봐요.'), CHK('site', '<b>다른 사이트</b>도 열어 봐요.'), { ui: '[data-site=search]', say: '검색 사이트를 눌러요.', wait: 2300 }, CHK('net', '<b>내 컴퓨터</b>가 잘 이어져 있는지 봐요.')];
   const FIXES = {
     'power-1': [{ hot: 'monPower', say: '모니터 아래 <b>모니터 전원 버튼</b>을 눌러요.' }],
     'power-2': [{ hot: 'pcPower', say: '본체 앞 <b>전원 버튼</b>을 짧게 한 번 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
@@ -714,13 +718,14 @@
       { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> 로' }, { el: 'key-KeyV', say: '붙여넣기!' }, { el: 'board-send', say: '<b>올리기</b>!' }, { wait: 800, say: '' }],
     'keys-8': [{ el: 'key-MetaLeft', say: '맨 앞 메모장에서 <b>⊞ Win</b> 을 켜고…' }, { el: 'key-ArrowRight', say: '<b>→</b>! 오른쪽 반쪽에 붙어요.' },
       { el: 'title-browser', say: '이제 <b>브라우저</b>를 눌러 앞으로 가져와요.' }, { el: 'key-MetaLeft', say: '다시 <b>Win</b>…' }, { el: 'key-ArrowLeft', say: '<b>←</b>! 왼쪽 반쪽.' }, { wait: 800, say: '' }],
-    'net-1': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
-    'net-2': [OPEN, { ui: '#os-bricon', dbl: true, say: '인터넷은 멀쩡해요. 닫힌 <b>브라우저</b>를 두 번 눌러 다시 열어요.' }, { wait: 900, say: '다시 열렸어요!' }],
-    'net-3': [OPEN, { ui: '#os-reload', say: '화면이 옛날 그대로예요. <b>↻ 새로고침</b>(또는 F5)을 눌러요.' }, { wait: 900, say: '새 글이 보여요!' }],
-    'net-4': [OPEN, { ui: '[data-site=search]', say: '학교 누리집만 안 돼요. <b>다른 사이트</b>를 열어 봐요.' }, { wait: 900, say: '다른 사이트는 열려요. 그 사이트만 점검 중이었어요.' }],
-    'net-5': [OPEN, { ui: '#os-neticon', say: '아이콘이 ✈️ 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
-    'net-6': [{ hot: 'router', say: '집 <b>공유기 전원</b>을 꺼요.' }, { wait: 3300, say: '조금 기다려요… (하나, 둘, 셋)' }, { hot: 'router', say: '다시 <b>켜요</b>.' }, { wait: 4600, say: '공유기가 켜지는 동안 기다려요…' }],
-    'net-7': [{ look: 'others', say: '먼저 <b>옆 친구 기기</b>도 안 되는지 봐요. 친구도 안 돼요!' }, { ui: '#t-tell', say: '모두 안 되면 학교 밖 인터넷 문제예요. <b>선생님께 알리기</b>!' }, { wait: 600, say: '' }],
+    'net-1': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), B, { plug: ['lan', 'mb-lan'], say: '빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1200, say: '인터넷이 다시 이어졌어요!' }],
+    'net-7': [...LOOK3(), GUESS('all', '옆 친구도 안 돼요. <b>공유기나 바깥</b> 문제!'), { ui: '#t-tell', say: '학교에서는 <b>선생님께 알리기</b>!' }, { wait: 600, say: '' }],
+    'net-4': [...LOOK3(), GUESS('site', '다른 사이트는 열려요. <b>그 사이트만</b>의 문제!'), { ui: '#m-tri [data-act="0"]', say: '점검이 끝날 때까지 <b>조금 기다리면</b> 돼요.' }, { wait: 600, say: '' }],
+    'net-8': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '<b>연결 아이콘</b>을 눌러 와이파이 목록을 열어요.' }, { ui: '[data-wf=stu]', say: '칠판에 적힌 이름, <b>하나중-학생</b>을 골라요.' },
+      { type: ['#os-wpw', 'hana2026'], say: '비밀번호를 써요.' }, { ui: '#os-wgo', say: '<b>연결</b>!' }, { wait: 1200, say: '와이파이에 이어졌어요!' }],
+    'net-5': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '아이콘이 ✈️ 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
+    'net-6': [...LOOK3('<b>가족 휴대폰</b>도 안 되는지 봐요.'), GUESS('all', '가족도 안 돼요. <b>공유기나 바깥</b> 문제!'), { hot: 'router', say: '집 <b>공유기 전원</b>을 꺼요.' }, { wait: 3300, say: '조금 기다려요… (하나, 둘, 셋)' }, { hot: 'router', say: '다시 <b>켜요</b>.' }, { wait: 4600, say: '공유기가 켜지는 동안 기다려요…' }],
+    'net-3': [CHK('others', '먼저 <b>옆 친구</b> 화면은 어떤지 봐요.'), CHK('net', '<b>내 컴퓨터</b> 연결도 봐요.'), GUESS('mine', '친구는 보이는데 나만 안 보여요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-reload', say: '아까 열어 둔 화면이라 그래요. <b>↻ 새로고침</b>(또는 F5)!' }, { wait: 900, say: '새 글이 보여요!' }],
     // 종합 출동: 본체 쪽 → { phase: 'desk' } 로 화면 속에 들어가 → 화면 속 일
     'rush-1': [B, { plug: ['hdmi', 'gpu-hdmi'], say: 'HDMI 선이 <b>메인보드</b>(위쪽)에 있어요. 아래쪽 <b>그래픽카드</b> 구멍으로 옮겨요.' }, F, { wait: 1400, say: '화면이 나왔어요! 이제 화면 속 일.' }, { phase: 'desk', say: '' },
       { el: 'key-MetaLeft', say: '오류 창을 찍어요. <b>Win + Shift + S</b>.' }, { el: 'key-ShiftLeft', say: '<b>Shift</b> 도 켜고' }, { el: 'key-KeyS', say: '<b>S</b>! 화면이 어두워지면 찍을 준비 끝.' },

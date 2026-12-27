@@ -251,6 +251,7 @@
         // 옆 사람이 든 태블릿
         el(oG, 'rect', { x: others[0] + 6, y: others[1] - 10, width: 14, height: 10, rx: 2, fill: '#5A5670' });
         el(oG, 'rect', { x: others[0] + 7.5, y: others[1] - 8.5, width: 11, height: 7, rx: 1, fill: othersOk(st) ? '#CDEBFF' : '#E3DFEE' });
+        el(oG, 'text', { x: others[0] - 4, y: others[1] + 60, 'font-size': 16, 'text-anchor': 'middle', fill: '#5F587A', 'font-family': 'Jua, sans-serif' }, opt.mate || '옆 친구');
         el(oG, 'circle', { cx: others[0], cy: others[1] - 8, r: 28, fill: 'transparent' });
       }
     }

@@ -23,7 +23,7 @@
     if (r >= 0.25) return '🎖️ 정식 대원';
     return '🔰 견습 대원';
   }
-  const unlocked = (zoneId, i) => i === 0 || starsOf(MISSIONS[zoneId][i - 1].id) > 0;
+  const unlocked = (zoneId, i) => i === 0 || starsOf(MISSIONS[zoneId][i - 1].id) > 0 || starsOf(MISSIONS[zoneId][i].id) > 0;
 
   /* ---------- 화면 전환 ---------- */
   function show(id) {
@@ -66,7 +66,7 @@
   /* 종합 출동(복합 사건)은 다른 구역에서 출동을 RUSH_NEED 개 이상 해결하면 열린다 */
   const RUSH_ZONES = ['power', 'connect', 'window', 'keys', 'net'];
   const RUSH_NEED = 5;
-  const solvedOutside = () => RUSH_ZONES.reduce((a, z) => a + (MISSIONS[z] || []).filter(m => starsOf(m.id) > 0).length, 0);
+  const solvedOutside = () => RUSH_ZONES.reduce((a, z) => a + (MISSIONS[z] || []).filter(m => !isTrain(m) && starsOf(m.id) > 0).length, 0);
   const rushOpen = () => solvedOutside() >= RUSH_NEED;
   /* 구역이 어느 길에 있는지: '🔧 하드웨어 길 · 2/3' */
   function roadTag(z) {
@@ -163,7 +163,7 @@
     const pct = Math.round(zoneStars(z.id) / Math.max(1, zoneMax(z.id)) * 100);
     const det = document.createElement('div'); det.className = 'gsel';
     det.innerHTML = `${roadTag(z)}<div class="title h">${z.icon} ${z.name}</div><p>${z.desc}</p>
-      <div class="muted gsub">${lock ? `다른 구역 출동 ${solvedOutside()}/${RUSH_NEED} 해결하면 열려요` : `${kindOf(MISSIONS[z.id][0])} ${cleared(z.id)}/${n} 해결`}</div>
+      <div class="muted gsub">${lock ? `다른 구역 출동 ${solvedOutside()}/${RUSH_NEED} 해결하면 열려요` : `${kindOf(MISSIONS[z.id][n - 1])} ${cleared(z.id)}/${n} 해결`}</div>
       <div class="foot"><span class="st">⭐ ${zoneStars(z.id)}/${zoneMax(z.id)}</span><span class="bar"><i style="width:${pct}%"></i></span>
       <button class="btn coral small" id="zone-go">${lock ? '살펴보기' : '들어가기'}</button></div>`;
     guide.appendChild(det);
@@ -201,7 +201,7 @@
       b.className = 'mcard' + (open ? '' : ' lock');
       const s = starsOf(m.id);
       b.innerHTML = `<div class="num">${kindOf(m)} ${i + 1}${m.skill ? ' · ' + m.skill : ''}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
-        <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : `앞 ${kindOf(m)}을 해결하면 열려요`}</div>
+        <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : `앞 ${kindOf(MISSIONS[id][i - 1])}부터 해결하면 열려요`}</div>
         <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}${m.timed && bestOf(m.id) ? ` <small>⏱ ${bestOf(m.id)}초</small>` : ''}</div>`;
       b.addEventListener('click', () => { if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
       grid.appendChild(b);
@@ -227,7 +227,7 @@
     if (newBest) { save.best = save.best || {}; save.best[res.mission.id] = res.elapsed; persist(); }
     show('scr-result');
     const st = res.st, d = window.SIM.derive(st);
-    window.SCREENS.drawResult($('#svg-result'), st, d);
+    window.SCREENS.drawResult($('#svg-result'), st, d, res.mission.mate);
     $('#r-where').textContent = `${res.zone.icon} ${res.zone.name} · ${kindOf(res.mission)} ${res.idx + 1} ${res.ok ? '완료' : ''}`;
     const t = $('#r-title');
     t.textContent = res.ok ? (isTrain(res.mission) ? '훈련 통과!' : res.mission.practice ? '과제 완료!' : '딸깍! 해결!') : (res.gaveUp ? (coached(res.mission) ? '잠깐 쉬어 가요' : '수리 기사님 호출…') : '앗, 이런!');
@@ -242,7 +242,7 @@
     const list = MISSIONS[res.zone.id];
     const hasNext = res.ok && res.idx + 1 < list.length;
     const nb = $('#r-next');
-    nb.textContent = hasNext ? `다음 ${kindOf(res.mission)} ▶` : (res.ok ? '구역 목록 ▶' : '구역 목록');
+    nb.textContent = hasNext ? `다음 ${kindOf(list[res.idx + 1])} ▶` : (res.ok ? '구역 목록 ▶' : '구역 목록');
     nb.onclick = () => { if (hasNext) startMission(res.zone.id, res.idx + 1); else goZone(res.zone.id); };
   }
   $('#r-retry').addEventListener('click', () => { if (lastRes) startMission(lastRes.zone.id, lastRes.idx); });

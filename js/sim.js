@@ -21,6 +21,7 @@
  *  N7 브라우저는 인터넷을 보는 프로그램이다. 닫아도 인터넷은 그대로다.
  *  N8 열어 둔 화면은 저절로 바뀌지 않는다. 새로고침(F5, ↻)을 해야 새 내용을 다시 받아 온다.
  *     '연결 없음' 화면은 연결이 돌아오면 브라우저가 스스로 다시 불러온다.
+ *  N9 와이파이는 이름을 골라 비밀번호를 넣어야 이어진다. 누가 만든지 모르는 와이파이에는 잇지 않는다.
  */
 (function () {
   'use strict';
@@ -66,6 +67,12 @@
     search: { name: '찾아봐 검색', addr: 'search.hana.kr', icon: '🔎' },
     library: { name: '꿈터 도서관', addr: 'library.hana.kr', icon: '📚' }
   };
+  // 와이파이 목록 (N9): 이름은 지어낸 것
+  const WIFIS = [
+    { id: 'stu', name: '하나중-학생', lock: true, pw: 'hana2026' },
+    { id: 'staff', name: '하나중-교무실', lock: true, no: '교무실 와이파이는 선생님들이 쓰는 거예요. 학생용은 따로 있어요.' },
+    { id: 'free', name: 'FREE_WiFi_빠름', lock: false, no: '누가 만든 건지 모르는 와이파이예요! 비밀번호나 개인 정보가 새어 나갈 수 있어요.' }
+  ];
   const ROUTER_WAIT = 3000;   // 공유기를 끄고 기다릴 시간(ms) — 진짜로는 10초 남짓
   const ROUTER_BOOT = 3500;
 
@@ -97,6 +104,9 @@
       st.net = Object.assign({
         link: 'wired',       // wired = 랜선 / wifi = 와이파이
         wifiOn: true, airplane: false,
+        joined: true,        // 와이파이 이름을 골라 이어져 있나 (N9)
+        ssid: '하나중-학생',
+        waited: false,       // 점검 중인 사이트를 기다리기로 했나
         router: 'on',        // on / off / boot
         routerHung: false,   // 멈춘 공유기 (N4)
         routerT: 0,          // 꺼 둔 시간 또는 켜지는 남은 시간
@@ -124,7 +134,7 @@
     const routerUp = n.router === 'on';
     if (n.link === 'wifi') {
       if (!n.wifiOn) return n.airplane ? 'airplane' : 'no-link';
-      if (!routerUp) return 'no-link';
+      if (!routerUp || !n.joined) return 'no-link';
     } else if (at(st, 'lan') !== 'mb-lan' || !routerUp) return 'no-link';
     if (n.routerHung || !n.outside) return 'no-internet';
     return 'ok';
@@ -293,6 +303,16 @@
         if (!n.wifiOn && before.net === 'ok') { r.wrong = true; r.msg = '잘 되던 와이파이를 껐어요.'; }
         break;
       }
+      case 'wifiJoin': { // arg = {id, pw}
+        const n = st.net, w = WIFIS.find(x => x.id === arg.id); if (!n || !w) break;
+        if (w.no) { r.wrong = true; r.msg = w.no; break; }
+        if (String(arg.pw || '').trim() !== w.pw) {
+          r.sfx = 'dud'; r.msg = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(arg.pw || '') ? '한글로 써졌어요. [한/영] 키를 누르고 다시 써요.' : '비밀번호가 달라요. 칠판 메모와 똑같이, 소문자로 써요.';
+          break;
+        }
+        n.joined = true; n.ssid = w.name; r.msg = '‘' + w.name + '’ 와이파이에 연결됐어요!'; r.sfx = 'plug';
+        break;
+      }
       case 'airplane': {
         const n = st.net; if (!n) break;
         n.airplane = !n.airplane;
@@ -344,5 +364,5 @@
     }
   }
 
-  window.SIM = { create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, ROUTER_WAIT };
+  window.SIM = { create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, WIFIS, ROUTER_WAIT };
 })();

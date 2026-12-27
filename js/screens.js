@@ -99,9 +99,9 @@
     island(svg, o, -40, -40, 180, 150, '#F4EEE6');
   }
 
-  function drawResult(svg, st, d) {
+  function drawResult(svg, st, d, mate) {
     clear(svg);
-    window.ART.drawFront(svg, st, d, { ox: 420 });
+    window.ART.drawFront(svg, st, d, { ox: 420, mate });
   }
 
   window.SCREENS = { drawTitle, drawMap, drawZoneBg, drawResult, clear };

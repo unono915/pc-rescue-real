@@ -538,6 +538,101 @@
     });
   };
 
+  /* 인터넷 상황실 훈련: 인터넷이 오는 길을 직접 끊어 보고(끊은 곳 → 누가 안 되나), 거꾸로 맞혀 본다(누가 안 되나 → 끊긴 곳) */
+  DRILLS.netRoad = (api) => {
+    const P = { me: [105, 105], pal: [105, 305], router: [350, 205], out: [545, 205], school: [735, 105], search: [735, 305], lan: [228, 155] };
+    const root = div('nr', `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"></svg>`, api.screen), svg = root.firstChild;
+    const line = (a, b, dash) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); [['x1', P[a][0]], ['y1', P[a][1]], ['x2', P[b][0]], ['y2', P[b][1]], ['stroke', dash ? '#7FC8A9' : a === 'me' ? '#E9B949' : '#B9B2CE'], ['stroke-width', 7], ['stroke-linecap', 'round']].forEach(([k, v]) => l.setAttribute(k, v)); if (dash) l.setAttribute('stroke-dasharray', '2 14'); svg.appendChild(l); return l; };
+    const lanLine = line('me', 'router'); line('pal', 'router', true); line('router', 'out'); line('out', 'school'); line('out', 'search');
+    const node = (k, ic, name, cls) => { const b = document.createElement('button'); b.className = 'nr-n ' + (cls || ''); b.dataset.k = k; b.innerHTML = `<i>${ic}</i>${name}<span class="nr-x">✕</span>`; b.style.left = P[k][0] + 'px'; b.style.top = P[k][1] + 'px'; b.addEventListener('click', () => { api.touch(); onNode(k); }); root.appendChild(b); return b; };
+    const N = { me: node('me', '💻', '내 컴퓨터'), pal: node('pal', '📱', '옆 친구'), router: node('router', '📡', '공유기'), out: node('out', '🌐', '바깥 인터넷'), school: node('school', '🏫', '학교 누리집'), search: node('search', '🔎', '검색 사이트'), lan: node('lan', '🔗', '랜선', 'wire') };
+    const wifi = div('nr-tag', '📶 와이파이', root); wifi.style.left = '228px'; wifi.style.top = '262px';
+    const chips = {};
+    ['me', 'pal'].forEach(d => { const c = div('nr-chips', '', root); c.style.left = P[d][0] + 'px'; c.style.top = (P[d][1] + 60) + 'px'; chips[d] = c; });
+    const go = document.createElement('button'); go.className = 'nr-go'; root.appendChild(go);
+    const say = div('nr-say', '', root);
+    const slots = div('nr-slots', '', root);
+    const RULE = { lan: ['🔗 랜선이 빠지면', '나만 안 돼요'], router: ['📡 공유기가 멈추면', '모두 안 돼요'], school: ['🏫 사이트가 멈추면', '그 사이트만 안 돼요'] };
+    const found = {};
+    const drawSlots = () => { slots.innerHTML = Object.keys(RULE).map(k => `<div class="${found[k] ? 'on' : ''}">${RULE[k][0]}<b>${found[k] ? RULE[k][1] : '?'}</b></div>`).join(''); };
+    drawSlots();
+
+    const STEPS = [
+      { goal: '<b>▶ 사이트 열기</b>를 눌러요.<div class="tr-sub">내가 누른 것이 어디를 지나 사이트까지 다녀오는지 봐요.</div>' },
+      { cut: 'lan', goal: '<b>🔗 랜선</b>을 눌러 빼 봐요.<div class="tr-sub">누가 안 될까요? 나? 옆 친구?</div>', say: '<b>나만</b> 안 돼요! 옆 친구는 와이파이로 이어져서 잘 돼요.' },
+      { cut: 'router', goal: '<b>📡 공유기</b>를 눌러 꺼 봐요.<div class="tr-sub">이번엔 누가 안 될까요?</div>', say: '<b>모두</b> 안 돼요! 랜선도 와이파이도 공유기를 지나가니까요.' },
+      { cut: 'school', goal: '<b>🏫 학교 누리집</b>을 눌러 멈춰 봐요.<div class="tr-sub">검색 사이트는 어떻게 될까요?</div>', say: '<b>그 사이트만</b> 안 돼요! 검색 사이트는 잘 열려요.' }
+    ];
+    let step = 0, mode = 'free', broken = null, trips = [], rounds = [], round = 0;
+    const fails = (dev, site) => broken === 'router' || broken === 'out' || (broken === 'lan' && dev === 'me') || (broken === 'school' && site === 'school');
+    const showCut = (k) => { Object.keys(N).forEach(x => N[x].classList.toggle('cut', x === k)); lanLine.setAttribute('opacity', k === 'lan' ? 0.25 : 1); };
+    const clearChips = (t) => { chips.me.innerHTML = chips.pal.innerHTML = t || ''; };
+    const results = () => ['me', 'pal'].forEach(d => { chips[d].innerHTML = [['school', '🏫'], ['search', '🔎']].map(([s, i]) => fails(d, s) ? `<b class="bad">${i} ✕</b>` : `<b class="ok">${i} ○</b>`).join(''); });
+    // 사이트를 여는 요청이 길을 따라갔다 온다. 끊긴 곳에서 멈춘다
+    function send(done) {
+      clearChips(); mode = 'busy'; go.style.display = 'none';
+      trips = [];
+      ['me', 'pal'].forEach(d => ['school', 'search'].forEach(s => {
+        let pts = [P[d], P.router, P.out, P[s]], stopAt = null;
+        if (broken === 'lan' && d === 'me') { pts = [P.me, P.lan]; stopAt = 1; } else if (broken === 'router') { pts = [P[d], P.router]; stopAt = 1; } else if (broken === 'school' && s === 'school') stopAt = 1;
+        if (!stopAt) pts = pts.concat([P.out, P.router, P[d]]);
+        const e = div('nr-p', s === 'school' ? '🏫' : '🔎', root);
+        trips.push({ e, pts, i: 0, t: 0, off: (d === 'me' ? -8 : 8) + (s === 'school' ? -10 : 10), stop: !!stopAt });
+      }));
+      trips.done = done;
+    }
+    api.loop((dt) => {
+      if (!trips.length) return;
+      let live = 0;
+      trips.forEach(p => {
+        if (p.end) return;
+        live++;
+        const a = p.pts[p.i], b = p.pts[p.i + 1]; p.t += dt * 330 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const k = Math.min(1, p.t);
+        p.e.style.left = (a[0] + (b[0] - a[0]) * k) + 'px'; p.e.style.top = (a[1] + (b[1] - a[1]) * k + p.off) + 'px';
+        if (p.t >= 1) { p.i++; p.t = 0; if (p.i >= p.pts.length - 1) { p.end = true; if (p.stop) { p.e.textContent = '💥'; p.e.classList.add('boom'); } else p.e.remove(); } }
+      });
+      if (!live) { const f = trips.done; trips = []; f(); }
+    });
+    const wipe = () => root.querySelectorAll('.nr-p').forEach(n => n.remove());
+    const button = (t, fn) => { go.textContent = t; go.style.display = 'block'; go.onclick = () => { api.touch(); fn(); }; api.refreshHint(); };
+    function begin() {
+      wipe(); broken = null; showCut(null); clearChips(); say.innerHTML = ''; mode = 'cut';
+      api.goal(`<b>${step + 1}/5</b> ${STEPS[step].goal}`);
+      if (step === 0) button('▶ 사이트 열기', () => { api.ok(null); send(() => { results(); say.innerHTML = '컴퓨터 → 공유기 → 바깥 인터넷 → 사이트. <b>이 길</b>이 다 이어져야 열려요.'; button('다음 ▶', () => { step = 1; begin(); }); }); });
+      else { go.style.display = 'none'; api.refreshHint(); }
+    }
+    function startRounds() {
+      mode = 'guess'; wipe(); showCut(null);
+      if (!rounds.length) { rounds = ['lan', 'router', 'school']; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rounds[i], rounds[j]] = [rounds[j], rounds[i]]; } }
+      broken = rounds[round]; mode = 'busy'; go.style.display = 'none';
+      api.goal(`<b>5/5</b> 이번엔 거꾸로! (${round + 1}/3)<br>누가 안 되는지 보고 <b>끊긴 곳</b>을 눌러요.<div class="tr-sub">아래 표를 보면서 해도 돼요.</div>`);
+      say.innerHTML = '어디가 끊겼을까요?'; clearChips('<b>…</b>');
+      api.after(900, () => { results(); mode = 'guess'; api.refreshHint(); });
+    }
+    function onNode(k) {
+      if (mode === 'cut') {
+        const want = STEPS[step].cut;
+        if (!want) { api.tip('먼저 ▶ 사이트 열기를 눌러 봐요.'); return; }
+        if (k !== want) { api.tip(`이번에는 ${{ lan: '🔗 랜선을', router: '📡 공유기를', school: '🏫 학교 누리집을' }[want]} 눌러 봐요.`); return; }
+        broken = k; showCut(k); api.ok(null, 'unplug');
+        send(() => { results(); found[k] = true; drawSlots(); say.innerHTML = STEPS[step].say; button(step < 3 ? '다음 ▶' : '맞혀 보기 ▶', () => { step++; if (step < 4) begin(); else startRounds(); }); });
+      } else if (mode === 'guess') {
+        const hit = k === broken || (broken === 'router' && k === 'out');
+        if (!hit) {
+          api.wrong(k === 'search' ? '검색 사이트는 멀쩡해요. ○ 와 ✕ 를 다시 봐요.' : k === 'me' || k === 'pal' ? '기기 말고, 길에서 끊긴 곳을 찾아봐요.' : broken === 'lan' ? '옆 친구는 잘 돼요. 나만 지나가는 곳은 어디일까요?' : broken === 'router' ? '나도 옆 친구도 안 돼요. 둘 다 지나가는 곳은 어디일까요?' : '검색 사이트는 잘 열려요. 안 되는 것은 하나뿐이에요.');
+          return;
+        }
+        showCut(k); mode = 'busy';
+        say.innerHTML = `맞아요! ${broken === 'router' ? '<b>모두</b> 안 되면 공유기나 바깥 인터넷이에요.' : broken === 'lan' ? '<b>나만</b> 안 되면 내 컴퓨터 쪽이에요.' : '<b>한 사이트만</b> 안 되면 그 사이트예요.'}`;
+        api.ok(null, 'success'); round++;
+        api.after(1700, () => { if (round >= 3) api.win(); else startRounds(); });
+      }
+    }
+    api.setHint(() => go.style.display !== 'none' ? go : mode === 'cut' || mode === 'guess' ? N[mode === 'cut' ? STEPS[step].cut : broken] : null);
+    begin();
+  };
+
   const os = () => (cur && cur.os) || null; // 화면 속 운영체제 (종합 출동 사건 수첩이 읽는다)
   window.TRAIN = { start, stop, active, point, os, bind, flashMouse, DRILLS, h: { div, DBL_MS, W, H, L } };
   window.__train = { get cur() { return cur; } };

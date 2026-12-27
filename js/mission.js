@@ -33,18 +33,19 @@
     M = { zone, m: mission, idx, st, view: 'front', wrong: 0, hintLevel: 0, pointerHint: false,
       patience: 1, t0: performance.now(), lastAct: performance.now(), looks: new Map(), done: false,
       lastScreen: null, drag: null, hold: null, target: null, gaveUp: false, drill: !!mission.drill,
-      net: !!st.net, quiz: false, netSig: '', time: mission.time,
+      net: !!st.net, solved: false, tri: newTri(mission), netSig: '', time: mission.time,
       phase: 1, switching: false, revealed: new Set(), caseAt: -1, caseLvl: 0, caseSig: '', deskHit: [] };
     $('#scr-mission').classList.toggle('drill', M.drill);
     $('#scr-mission').classList.toggle('net', M.net);
+    $('#scr-mission').classList.toggle('triage', !!M.tri);
+    $('#scr-mission').classList.toggle('home', !!mission.home);
     $('#os').classList.toggle('net', M.net);
-    $('#m-quiz').classList.remove('on');
     $('#m-explain').classList.remove('on');
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     $('#t-tell').classList.remove('pulse-btn');
     $('#os-netfly').classList.remove('on');
     $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : mission.practice ? '👀 시범 보기' : '🧰 수리 맡기기';
-    $('#m-looks-h').textContent = '🔍 살펴본 것';
+    $('#m-looks-h').textContent = M.tri ? '🔍 하나씩 눌러 살펴보기' : '🔍 살펴본 것';
     // 호출 카드
     $('#m-where').textContent = `${zone.icon} ${zone.name} · ${kindOf(mission)} ${idx + 1}`;
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
@@ -62,6 +63,7 @@
     // 구역 첫 출동에서는 처음부터 살펴보기 안내
     if (M.drill) window.TRAIN.start(mission, drillCtx());
     if (idx === 0 && !mission.steps) showHint(0, true);
+    if (mission.guide) netHint(true);
     if (mission.explain) { $('#m-explain-btn').onclick = openExplain; openExplain(); }
     if (mission.steps) caseSync(true);
     cancelAnimationFrame(raf);
@@ -79,10 +81,10 @@
         if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); syncOS(); syncPath(); } }
       }
       // 기다리는 마음
-      if (!M.quiz && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.time * 1000)); // 고친 뒤 말 바로잡기 동안은 멈춤
+      if (!M.solved && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.time * 1000)); // 고친 뒤에는 멈춤
       $('#m-patience').style.width = (M.patience * 100).toFixed(1) + '%';
       // 오래 멈춰 있으면 첫 힌트 (사건은 답을 알려 주지 않는 살펴보기 안내만)
-      if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) { if (M.m.steps) caseIdle(); else showHint(0); }
+      if (M.hintLevel === 0 && now - M.lastAct > IDLE_HINT_MS) { if (M.m.steps) caseIdle(); else if (M.tri) netHint(); else showHint(0); }
       if (M.m.steps) caseSync();
       // 꾹 누르기 진행
       if (M.hold) {
@@ -107,7 +109,7 @@
   $('#m-demo-retry').addEventListener('click', () => endDemo(true));
   $('#m-demo-again').addEventListener('click', () => { if (M && M.demo) runDemo(); });
   $('#m-demo-quit').addEventListener('click', () => endDemo(false));
-  function stop() { if (window.TRAIN) window.TRAIN.stop(); if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); $('#m-quiz').classList.remove('on'); }
+  function stop() { if (window.TRAIN) window.TRAIN.stop(); if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); }
 
   function setView(v) {
     if (!M) return;
@@ -128,7 +130,7 @@
     if (M.drill) { window.SCREENS.drawZoneBg(s); M.hotPos = {}; return; }
     const d = SIM.derive(M.st);
     if (M.view === 'front') {
-      M.hotPos = ART.drawFront(s, M.st, d, { shirt: M.m.faceBg });
+      M.hotPos = ART.drawFront(s, M.st, d, { shirt: M.m.faceBg, mate: M.m.mate });
       M.back = null;
     } else {
       M.back = ART.drawBack(s, M.st, d, M.m);
@@ -175,6 +177,10 @@
   // 크게 본 화면 안에 있는 힌트 자리 (작은 그림에서는 화면을 가리킨다)
   const OS_TARGETS = { reload: '#os-reload', neticon: '#os-neticon', browser: '#os-tbrowser', search: '[data-site=search]' };
   function drawTarget(s) {
+    if (M.flash && M.hotPos && M.hotPos[M.flash]) { // 살펴보기 질문을 누르면 진짜 물건이 어디인지 잠깐 보여 준다
+      const f = M.hotPos[M.flash];
+      el(s, 'circle', { cx: f[0], cy: f[1], r: 34, fill: 'none', stroke: '#FF7A6B', 'stroke-width': 5, class: 'pulse-ring', 'pointer-events': 'none' });
+    }
     if (!M.target) return;
     let p = null;
     if (M.target === 'viewBack' || M.target === 'tell') return; // 버튼 쪽을 깜빡인다
@@ -197,8 +203,12 @@
       if (r.msg) toast(r.msg);
     }
     if (M.target && (M.target === a || (M.target === 'keyboard' && a === 'wake') || (M.target === 'router' && a === 'routerPower' && M.st.net.router === 'boot') ||
-      (M.target === 'reload' && a === 'refresh') || (M.target === 'browser' && a === 'browserOpen') || (M.target === 'search' && a === 'site'))) M.target = null;
+      (M.target === 'reload' && a === 'refresh') || (M.target === 'browser' && a === 'browserOpen') || (M.target === 'search' && a === 'site' && arg !== 'school'))) M.target = null;
     if (M.net) netLooksAfter(a, arg);
+    if (M.fromCheck && a === 'site' && M.tri.seen.site) { // 살펴보기로 연 화면은 결과를 보여 주고 저절로 닫는다
+      M.fromCheck = false; const mine = M;
+      setTimeout(() => { if (M === mine && !M.done) { closeOS(); toast(M.tri.seen.site.t + '.'); } }, 1500);
+    }
     if (!M.drag) render();
     syncOS();
     syncPath();
@@ -241,6 +251,9 @@
     } else if (s.ui) {
       const e = $(s.ui); await handTo(stageXY(e)); await tap();
       if (s.dbl) { await tap(); e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); } else e.click();
+    } else if (s.type) {
+      const e = $(s.type[0]); await handTo(stageXY(e)); await tap();
+      for (let k = 1; k <= s.type[1].length; k++) { e.value = s.type[1].slice(0, k); await wait(90); }
     } else if (s.el) {
       const q = () => document.querySelector(`#drill-screen [data-k="${s.el}"]`);
       const e = q();
@@ -295,8 +308,8 @@
     const mine = M;
     M.demo = true; M.demoAt = performance.now();
     // 처음 상태로
-    closeOS(); $('#m-coach').classList.remove('on'); $('#m-explain').classList.remove('on'); $('#m-quiz').classList.remove('on');
-    M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0;
+    closeOS(); $('#m-coach').classList.remove('on'); $('#m-explain').classList.remove('on');
+    M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0; M.tri = newTri(M.m); M.wifiPick = null;
     if (M.m.then) {
       window.TRAIN.stop(); M.phase = 1; M.drill = false; M.switching = false; M.net = !!M.st.net; M.netSig = '';
       M.revealed = new Set(); M.caseSig = ''; M.deskHit = []; M.caseAt = -1;
@@ -332,6 +345,7 @@
   // 브라우저로 사이트를 열면 그 결과도 살펴본 것이 된다
   function netLooksAfter(a) {
     const n = M.st.net;
+    if (a === 'site' && n.site !== 'school') triSee('site');
     if ((a === 'refresh' || a === 'site' || a === 'browserOpen') && n.browser && n.shown !== 'offline') {
       const site = SIM.SITES[n.site];
       addLook('site-' + n.site, site.name, n.shown === 'down' ? '점검 중 (안 열림)' : '잘 열림', n.shown === 'down' ? 'bad' : 'ok');
@@ -340,7 +354,8 @@
   // 살펴본 곳에 따라 '인터넷 길' 칸에 ✓·✕ 를 켠다
   function syncPath() {
     const box = $('#m-path');
-    if (!M || !M.net) { box.innerHTML = ''; return; }
+    syncTri();
+    if (!M || !M.net || M.tri) { box.innerHTML = ''; return; }
     const n = M.st.net, d = SIM.derive(M.st), L = M.looks;
     const seen = (...ks) => ks.some(k => L.has(k));
     const routerUp = n.router === 'on' && !n.routerHung;
@@ -355,36 +370,103 @@
     const mark = { ok: '✓', bad: '✕', mid: '?', '': '' };
     box.innerHTML = nodes.map(([i, t, c], k) => (k ? '<span class="ar">→</span>' : '') + `<div class="nd ${c}"><b>${i}</b>${t} ${mark[c]}</div>`).join('');
   }
-  function showQuiz() {
-    const q = M.m.quiz;
-    M.quiz = true; M.target = null;
-    closeOS();
-    $('#m-quiz-q').innerHTML = q.q;
-    const box = $('#m-quiz-opts'); box.innerHTML = '';
-    // 보기 순서는 매번 섞는다 (자리로 답을 외우지 않게)
-    const opts = q.opts.slice();
-    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
-    opts.forEach(o => {
-      const b = document.createElement('button');
-      b.textContent = o.t;
-      b.addEventListener('click', () => {
-        if (!M || M.done) return;
-        if (o.ok) { $('#m-quiz').classList.remove('on'); finish(true); return; }
-        if (b.classList.contains('no')) return;
-        b.classList.add('no');
-        M.wrong++; $('#m-wrong').textContent = '✋ ' + M.wrong;
-        window.SND.play('wrong'); toast(o.no, true);
-      });
-      box.appendChild(b);
-    });
-    $('#m-quiz').classList.add('on');
+  /* 살펴보기 → 어디 문제인지 고르기 → 고치기. 인터넷 상황실 출동(where 가 있는 것)은 모두 이 순서 */
+  const CHECKS = ['others', 'site', 'net'];
+  const CHK_ICON = { others: '👫', site: '🔎', net: '🔌' };
+  const WHERE = { mine: '🖥️ 내 컴퓨터만', all: '📡 공유기나 바깥', site: '🏫 그 사이트만' };
+  const WHERE_OK = { mine: '나만 안 되네요. 내 컴퓨터 쪽이에요!', all: '모두 안 되네요. 공유기나 바깥 인터넷이에요!', site: '다른 사이트는 되네요. 그 사이트만 문제예요!' };
+  function newTri(m) { return m.where ? { checks: m.checks || CHECKS, seen: {}, diag: false, no: {}, fixHint: 0, html: '' } : null; }
+  const mateOf = () => M.m.mate || '옆 친구';
+  const chkAsk = (k) => ({ others: `${mateOf()}도 안 될까?`, site: '다른 사이트는 열릴까?', net: '내 컴퓨터는 이어져 있을까?' })[k];
+  // 살펴본 순간의 상태를 한 문장으로 (처음 본 것을 증거로 남긴다)
+  function triSee(k) {
+    const t = M && M.tri; if (!t || t.seen[k] || !t.checks.includes(k)) return;
+    const n = M.st.net, d = SIM.derive(M.st);
+    if (k === 'others') {
+      const ok = n.router === 'on' && !n.routerHung && n.outside;
+      t.seen[k] = ok ? { ok, t: M.m.mateOk || `${mateOf()}는 잘 돼요` } : { ok, t: `${mateOf()}도 안 돼요` };
+    } else if (k === 'site') {
+      const ok = n.shown === 'ok';
+      t.seen[k] = { ok, t: ok ? '다른 사이트는 잘 열려요' : '다른 사이트도 안 열려요' };
+    } else {
+      const wire = n.link === 'wired' ? '랜선' : '와이파이';
+      t.seen[k] = { ok: d.net === 'ok' || d.net === 'no-internet', t: d.net === 'airplane' ? '✈️ 비행기 모드가 켜져 있어요' : d.net === 'no-link' ? (n.link === 'wired' ? '이 컴퓨터는 랜선을 쓰는데, 빠져 있어요' : '와이파이에 안 이어져 있어요') : d.net === 'no-internet' ? `${wire}는 이어졌는데 인터넷이 안 와요`.replace('랜선는', '랜선은') : `${wire}으로 잘 이어져 있어요`.replace('와이파이으로', '와이파이로') };
+    }
+    if (M.m.guide || t.hinted) netHint(true);
+  }
+  const triLeft = () => M.tri.checks.filter(k => !M.tri.seen[k]);
+  function triCheck(k) {
+    M.lastAct = performance.now();
+    if (k === 'site') {
+      if (M.view !== 'front') setView('front');
+      openOS(); M.target = 'search'; M.fromCheck = !M.tri.seen.site; syncOS();
+      toast('바로가기 줄에서 반짝이는 다른 사이트를 눌러 봐요.');
+      return;
+    }
+    if (M.view !== 'front') setView('front');
+    const d = SIM.derive(M.st);
+    addLook(k, ART.LOOK_NAME[k], ART.LOOK[k](d, M.st), lookTone(k, d, M.st));
+    window.SND.play('look');
+    const mine = M; M.flash = k; render();
+    clearTimeout(M.flashT); M.flashT = setTimeout(() => { if (M === mine && !M.done) { M.flash = null; if (!M.drag) render(); } }, 2200);
+  }
+  function miss(msg) {
+    M.wrong++; $('#m-wrong').textContent = '✋ ' + M.wrong;
+    window.SND.play('wrong'); toast(msg, true);
+  }
+  function triPick(w) {
+    const t = M.tri; if (t.diag || t.no[w] || triLeft().length) return;
+    M.lastAct = performance.now();
+    if (w !== M.m.where) {
+      t.no[w] = true;
+      const s = t.seen, own = M.m.whereNo && M.m.whereNo[w];
+      miss(own || (w === 'all' ? `${mateOf()}는 인터넷이 잘 됐어요. 공유기와 바깥은 멀쩡해요.`
+        : w === 'site' ? '다른 사이트도 안 열렸어요. 그 사이트만의 문제가 아니에요.'
+          : s.others && !s.others.ok ? `${mateOf()}도 안 됐어요. 내 컴퓨터만의 문제가 아니에요.` : '내 컴퓨터로 다른 사이트는 잘 열렸어요. 내 컴퓨터는 멀쩡해요.'));
+      syncTri(); return;
+    }
+    t.diag = true; window.SND.play('plug'); toast(WHERE_OK[w]);
+    $('#m-coach').classList.remove('on'); syncTri();
+  }
+  function triAct(i) {
+    const t = M.tri, o = M.m.act.opts[i]; if (!t.diag || M.solved || t.no['a' + i]) return;
+    M.lastAct = performance.now();
+    if (o.ok) { M.st.net.waited = true; window.SND.play('click'); check(); return; }
+    t.no['a' + i] = true; miss(o.no); syncTri();
+  }
+  function syncTri() {
+    const box = $('#m-tri');
+    if (!M || !M.tri || M.drill) { box.innerHTML = ''; if (M && M.tri) M.tri.html = ''; return; }
+    const t = M.tri, left = triLeft(), glow = (M.m.guide || t.hinted) && left[0];
+    let h = t.checks.map(k => t.seen[k]
+      ? `<button class="chk done ${t.seen[k].ok ? 'ok' : 'bad'}" data-chk="${k}"><i>${t.seen[k].ok ? '○' : '✕'}</i><span>${t.seen[k].t}</span></button>`
+      : `<button class="chk${glow === k ? ' hint-glow' : ''}" data-chk="${k}"><i>${CHK_ICON[k]}</i><span>${chkAsk(k)}</span><em>눌러 보기</em></button>`).join('');
+    if (left.length) h += `<div class="tri-note">${t.checks.length - left.length}/${t.checks.length} · 다 살펴보면 어디 문제인지 골라요</div>`;
+    else if (!t.diag) h += `<div class="tri-q">🤔 어디가 문제일까요?</div><div class="tri-opts">${Object.keys(WHERE).map(w => `<button data-pick="${w}"${t.no[w] ? ' class="no"' : ''}>${WHERE[w]}</button>`).join('')}</div>`;
+    else {
+      if (!M.m.act) h += `<div class="tri-fix"><b>${WHERE[M.m.where]}!</b> ${M.m.next}</div>`;
+      else h += `<div class="tri-q">${M.m.act.q}</div><div class="tri-opts">${M.m.act.opts.map((o, i) => `<button data-act="${i}"${t.no['a' + i] ? ' class="no"' : ''}>${o.t}</button>`).join('')}</div>`;
+    }
+    if (t.html !== h) { t.html = h; box.innerHTML = h; }
+  }
+  // 힌트: 살펴보기 → 고르기 단계에서는 할 일만 알려 주고(별은 그대로), 고치는 단계의 두 번째 힌트부터 자리를 짚어 준다
+  function netHint(quiet) {
+    const t = M.tri, left = triLeft();
+    let text;
+    if (left.length) { t.hinted = true; text = `왼쪽에서 반짝이는 <b>“${chkAsk(left[0])}”</b>를 눌러 봐요. ${left.length === t.checks.length ? '고치기 전에 먼저 살펴봐요!' : ''}`; }
+    else if (!t.diag) text = '살펴본 것을 다시 읽어 봐요.<br><b>나만</b> 안 되면 내 컴퓨터, <b>모두</b> 안 되면 공유기나 바깥, <b>다른 사이트는 되면</b> 그 사이트만!';
+    else { showHint(t.fixHint, quiet); t.fixHint = Math.min(t.fixHint + 1, M.m.hints.length - 1); return; }
+    M.hintLevel = Math.max(M.hintLevel, 1);
+    $('#m-coach-text').innerHTML = text; $('#m-coach').classList.add('on');
+    if (!quiet) window.SND.play('look');
+    syncTri();
   }
   function tellTeacher() {
-    if (!M || M.done || !M.net || M.quiz) return;
+    if (!M || M.done || !M.net || M.solved) return;
     M.lastAct = performance.now();
     $('#t-tell').classList.remove('pulse-btn');
     if (M.target === 'tell') M.target = null;
-    if (!M.m.tellOk) { window.SND.play('look'); toast('선생님: “먼저 같이 살펴볼까? 이건 너도 고칠 수 있어!”'); return; }
+    if (!M.m.tellOk) { window.SND.play('look'); toast(M.m.tellNo || '선생님: “먼저 같이 살펴볼까? 이건 너도 고칠 수 있어!”'); return; }
     if (!M.looks.has('others') && !M.looks.has('router')) { window.SND.play('look'); toast('선생님: “옆 친구도 안 되는지 먼저 봐 줄래?”'); return; }
     M.st.net.told = true; window.SND.play('click');
     toast('선생님께 알렸어요. “다른 친구들도 안 되는구나. 고마워!”');
@@ -440,7 +522,7 @@
   }
 
   function check() {
-    if (!M || M.done || M.drill || M.quiz || M.demo) return;
+    if (!M || M.done || M.drill || M.solved || M.demo) return;
     const d = SIM.derive(M.st);
     if (M.m.then) {
       if (!M.switching && M.m.win(M.st, d)) {
@@ -454,12 +536,12 @@
     }
     if (M.net) {
       if (!M.m.win(M.st, d)) return;
-      // 고친 결과(다시 열린 화면)를 잠깐 보여 준 뒤 말 바로잡기
-      M.quiz = true; M.target = null;
-      window.SND.play('success'); if (!M.st.net.told) toast('해결! 이제 친구 말을 바로잡아 볼까요?');
+      // 고친 결과(다시 열린 화면)를 잠깐 보여 준 뒤 마친다
+      M.solved = true; M.target = null;
+      window.SND.play('success'); if (!M.st.net.told) toast(M.st.net.waited ? '좋은 판단이에요!' : '해결! 인터넷이 다시 돼요.');
       if (M.view !== 'front') setView('front'); else render();
       const mine = M;
-      setTimeout(() => { if (M === mine && !M.done) showQuiz(); }, 1500);
+      setTimeout(() => { if (M === mine && !M.done) finish(true); }, 1300);
       return;
     }
     const failMsg = M.m.fail && M.m.fail(M.st);
@@ -473,7 +555,6 @@
     M.done = true;
     if (M.drill) window.TRAIN.stop();
     $('#m-hold').style.display = 'none';
-    $('#m-quiz').classList.remove('on');
     const elapsed = Math.round((performance.now() - M.t0) / 1000);
     let stars = 0;
     if (ok) {
@@ -532,6 +613,7 @@
     const was = M.looks.get(key);
     M.looks.set(key, { name, value, tone });
     if (!was || was.value !== value) window.SND.play('look');
+    if (key === 'others' || key === 'net') triSee(key);
     const box = $('#m-looks');
     box.innerHTML = looksHtml();
     box.scrollTop = box.scrollHeight; // 뒤에서 보기에서는 목록이 짧으니 새로 본 것이 보이게
@@ -676,7 +758,7 @@
       if (!M || M.done || M.drill || !$('#scr-mission').classList.contains('on')) return;
       if (M.net && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R')))) {
         e.preventDefault();
-        if (M.quiz) return;
+        if (M.solved || M.demo) return;
         if (!M.st.net.browser) { toast('브라우저가 열려 있지 않아요.'); return; }
         doAct('refresh'); toast(e.key === 'F5' ? 'F5 — 새로고침! 🔄' : 'Ctrl+R — 새로고침! 🔄');
         return;
@@ -691,7 +773,7 @@
 
     $('#t-front').addEventListener('click', () => setView('front'));
     $('#t-back').addEventListener('click', () => { $('#t-back').classList.remove('pulse-btn'); setView('back'); });
-    $('#t-hint').addEventListener('click', () => { if (!M || M.done || M.demo) return; if (M.m.steps) caseHint(); else showHint(M.hintLevel === 0 ? 0 : 1); });
+    $('#t-hint').addEventListener('click', () => { if (!M || M.done || M.demo) return; if (M.m.steps) caseHint(); else if (M.tri) netHint(); else showHint(M.hintLevel === 0 ? 0 : 1); });
     $('#t-tell').addEventListener('click', tellTeacher);
     $('#t-giveup').addEventListener('click', () => {
       if (!M || M.done) return;
@@ -720,6 +802,21 @@
     const ni = $('#os-neticon');
     ni.addEventListener('mouseenter', () => { if (M && M.net && !M.done) { const d = SIM.derive(M.st); addLook('net', ART.LOOK_NAME.net, ART.LOOK.net(d, M.st), lookTone('net', d, M.st)); } });
     ni.addEventListener('click', () => { $('#os-netfly').classList.toggle('on'); if (M.target === 'neticon') { M.target = null; syncOS(); } });
+    $('#m-tri').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || !M || M.done || !M.tri || M.solved) return;
+      if (b.dataset.chk) triCheck(b.dataset.chk); else if (b.dataset.pick) triPick(b.dataset.pick); else if (b.dataset.act) triAct(+b.dataset.act);
+    });
+    // 와이파이 고르기
+    const joinWifi = () => { const r = doAct('wifiJoin', { id: M.wifiPick, pw: $('#os-wpw').value }); if (r && r.sfx === 'dud') { $('#os-wpw').focus(); $('#os-wpw').select(); } };
+    $('#os-wlist').addEventListener('click', (e) => {
+      const w = e.target.closest('[data-wf]');
+      if (e.target.closest('#os-wgo')) { joinWifi(); return; }
+      if (!w || !M || M.solved) return;
+      const id = w.dataset.wf, info = SIM.WIFIS.find(x => x.id === id);
+      if (info.no) { doAct('wifiJoin', { id }); return; }
+      M.wifiPick = id; syncOS(); if (!M.demo) $('#os-wpw').focus();
+    });
+    $('#os-wlist').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'os-wpw') joinWifi(); });
     $('#os-twifi').addEventListener('click', () => doAct('wifi'));
     $('#os-tair').addEventListener('click', () => doAct('airplane'));
     document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => {
@@ -747,7 +844,7 @@
     if (M.net) { addLook('screen', ART.LOOK_NAME.screen, ART.LOOK.screen(d, M.st), lookTone('screen', d, M.st)); netLooksAfter('refresh'); }
     syncOS();
   }
-  function closeOS() { $('#os').classList.remove('on'); $('#os-dialog').classList.remove('on'); $('#os-power-menu').classList.remove('on'); $('#os-netfly').classList.remove('on'); if (M) { M.st.startMenu = false; render(); } }
+  function closeOS() { $('#os').classList.remove('on'); $('#os-dialog').classList.remove('on'); $('#os-power-menu').classList.remove('on'); $('#os-netfly').classList.remove('on'); if (M) { M.st.startMenu = false; M.fromCheck = false; render(); } }
   function syncOS() {
     if (!M) return;
     const st = M.st;
@@ -792,7 +889,11 @@
     $('#os-neticon').innerHTML = glyph + badge;
     $('#os-neticon').title = (ART.NET_ICON[n.link][d.net] || '').replace(/^\S+\s/, '');
     const joined = d.net === 'ok' || d.net === 'no-internet';
-    $('#os-netstat').innerHTML = (n.link === 'wired' ? '<b>이더넷(랜선)</b><br>' : `<b>와이파이: ${joined ? '하나중-학생에 연결됨' : '연결 안 됨'}</b><br>`) + (ART.NET_ICON[n.link][d.net] || '');
+    $('#os-netstat').innerHTML = (n.link === 'wired' ? '<b>이더넷(랜선)</b><br>' : `<b>와이파이: ${joined ? n.ssid + '에 연결됨' : '연결 안 됨'}</b><br>`) + (ART.NET_ICON[n.link][d.net] || '');
+    const pick = !n.joined && n.wifiOn && n.link === 'wifi';
+    const wl = $('#os-wlist'), wh = !pick ? '' : '<div class="w-memo">📝 칠판 메모<br><b>하나중-학생</b> · 비밀번호 <b>hana2026</b></div>' + SIM.WIFIS.map(w => `<button class="w-row${M.wifiPick === w.id ? ' on' : ''}" data-wf="${w.id}">📶 ${w.name}<span>${w.lock ? '🔒' : '비밀번호 없음'}</span></button>` +
+      (M.wifiPick === w.id ? '<div class="w-pw"><input id="os-wpw" placeholder="비밀번호" autocomplete="off" spellcheck="false" maxlength="20"><button id="os-wgo">연결</button></div>' : '')).join('');
+    if (wl._html !== wh) { wl._html = wh; wl.innerHTML = wh; }
     $('#os-togs').style.display = n.link === 'wifi' ? 'flex' : 'none';
     $('#os-twifi').classList.toggle('on', n.wifiOn);
     $('#os-tair').classList.toggle('on', n.airplane);
