@@ -212,12 +212,25 @@
         });
         el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button === 0) winAct(id, b.dataset.w); }));
         wire(el, w);
+        // 글이 창보다 길면 굴려(스크롤) 본다. 다시 그려도 보던 자리를 지키고, 글이 바뀌면 커서가 보이게 따라간다
+        const nt = id === 'note' && !w.min && el.querySelector('.k-text');
+        if (nt) {
+          nt.scrollTop = w.scroll || 0;
+          const c = nt.querySelector('.k-caret');
+          if (c && w.shown != null && w.shown !== w.text) {
+            const line = parseFloat(getComputedStyle(nt).lineHeight) || 24;
+            if (c.offsetTop - nt.offsetTop < nt.scrollTop) nt.scrollTop = c.offsetTop - nt.offsetTop - 6;
+            else if (c.offsetTop - nt.offsetTop + line > nt.scrollTop + nt.clientHeight) nt.scrollTop = c.offsetTop - nt.offsetTop + line - nt.clientHeight + 6;
+          }
+          w.shown = w.text; w.scroll = nt.scrollTop;
+          nt.addEventListener('scroll', () => { if (nt.isConnected) w.scroll = nt.scrollTop; });
+        }
       });
       // 저장 창 (W6)
       if (os.dlg) drawDialog();
       if (os.switcher) drawSwitcher();
       if (os.snip) drawSnip();
-      if (os.toastMsg) div('k-toast', os.toastMsg, root);
+      if (os.toastMsg) div('k-toast' + (spec.toastR ? ' r' : ''), os.toastMsg, root);
       // 작업 표시줄 (전체 화면 창이 맨 앞이면 숨는다)
       if (top() && wins[top()].full) return;
       const tb = div('d-taskbar k-taskbar', `<span class="d-start" data-k="start"><i></i>시작</span>
@@ -328,6 +341,7 @@
     function wire(el, w) {
       el.querySelectorAll('.k-sel').forEach(blk => blk.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
+        if (e.target === blk && e.offsetX >= blk.clientWidth) return; // 스크롤 막대
         const key = blk.dataset.sel, s = String(textOf(w, key) || ''), h = hit(blk, e);
         // 줄 끝(줄바꿈 글자)을 누르면 그 줄 끝에, 글 아래 빈 곳을 누르면 글 맨 끝에 커서
         let at = h ? (s[h.i] === '\n' ? h.i : h.after ? h.i + 1 : h.i) : s.length;
@@ -1127,7 +1141,7 @@
     const timeNow = (os) => Math.floor((performance.now() - os.t0) / 1000);
 
     const spec = {
-      kb: true,
+      kb: true, toastR: o.toastR,
       setup(os) {
         const t = o.make(), tl = linesOf(t.note.text);
         const items = t.items.map((x, i) => {
@@ -1257,7 +1271,7 @@
         { 도서관: ['읽은 책은 제자리에 꽂는다.', '작은 목소리로 말한다.', '빌린 책은 기한 안에 돌려준다.'], 급식실: ['줄을 서서 차례를 기다린다.', '먹을 만큼만 받는다.', '다 먹은 식판은 정리한다.'] }
       ]);
       const cats = shuffle(Object.keys(P)), want = pick(cats), mine = shuffle(P[want]);
-      const text = ['우리 학교 생활 수칙'].concat(...cats.map(c => [c + '에서'].concat(c === want ? mine : shuffle(P[c])))).join('\n');
+      const text = [].concat(...cats.map(c => [c + '에서'].concat(c === want ? mine : shuffle(P[c])))).join('\n');
       return {
         src: { title: '생활 수칙', url: 'school.hana.kr/rules', head: '📋 생활 수칙', text },
         note: { file: want + ' 수칙.txt', text: `${want} 수칙 (세 문장 모두)\n` + slots(['1. ', '2. ', '3. ']) },
@@ -1268,7 +1282,7 @@
 
   // 4. 잘라 내서 순서 맞추기 (Ctrl + X)
   D.clipCut = clipDrill({
-    id: 'clip-4', title: '뒤죽박죽 순서 바로잡기', sub: '줄 위 <b>세 번 딸깍</b> → <b>Ctrl + X</b>(잘라 내기) → 번호 옆 빈칸 두 번 딸깍 → Ctrl + V',
+    id: 'clip-4', toastR: true /* 알림이 왼쪽 아래 빈칸을 가리지 않게 */, title: '뒤죽박죽 순서 바로잡기', sub: '줄 위 <b>세 번 딸깍</b> → <b>Ctrl + X</b>(잘라 내기) → 번호 옆 빈칸 두 번 딸깍 → Ctrl + V',
     okMsg: '다시 치지 않고 순서만 쏙쏙!',
     make() {
       const P = pick([
@@ -1278,7 +1292,7 @@
       ]);
       let mix; do { mix = shuffle(P.s); } while (mix.join() === P.s.join());
       return {
-        note: { file: P.name + '.txt', text: `${P.name} (뒤죽박죽)\n${mix.join('\n')}\n\n바른 순서\n` + slots(['1. ', '2. ', '3. ', '4. ']), win: { x: 110, w: 620 } },
+        note: { file: P.name + '.txt', text: `${P.name} (뒤죽박죽)\n${mix.join('\n')}\n▼ 바른 순서\n` + slots(['1. ', '2. ', '3. ', '4. ']), win: { x: 110, w: 620 } },
         items: P.s.map(w => ({ want: w, how: 'cut' }))
       };
     }

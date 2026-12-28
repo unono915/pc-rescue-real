@@ -400,12 +400,12 @@ button{font:inherit;color:inherit}
 .k-full{display:block;margin-top:6px;padding:5px 10px;border-radius:9px;background:#5A8CF0;color:#fff;font-size:13px;text-align:center;cursor:var(--cur-hand);box-shadow:0 3px 0 #3C68C4}.k-full small{font-weight:normal;opacity:.85}.k-full:hover{filter:brightness(1.08)}.k-full.on{background:#3FBF8A;box-shadow:0 3px 0 #2A9A6C}
 .k-kbtip{font-size:13px;line-height:1.45;color:var(--ink2);margin-top:6px}.k-kbtip .k-on{background:#FFD166;color:var(--ink);padding:0 4px;border-radius:4px}
 .k-sel{cursor:var(--cur-text)}.k-sel .ch.on{background:#5A8CF0;color:#fff}
-.k-win .k-text{flex:1}
+.k-win .k-text{flex:1;min-height:0;overflow:hidden auto}
 .k-sel .k-caret{width:2px;height:1.15em;margin-right:-2px;vertical-align:text-bottom;background:#2B2840}
 .k-quote{margin:8px 0;padding:12px 14px;background:#FFF6E0;border-radius:8px;font-size:18px;line-height:1.7;white-space:pre-wrap}
 /* 복붙 연습실: 여러 줄 글은 조금 작게 */
-.k-quote.dense{margin:4px 0;padding:8px 12px;font-size:15px;line-height:1.65}
-.k-text.dense{font-size:15px;line-height:1.6}
+.k-quote.dense{margin:0;padding:8px 12px;font-size:15px;line-height:1.5}
+.k-text.dense{font-size:15px;line-height:1.5;padding:8px 14px}
 .k-win.full{border:0;border-radius:0}.k-win.full .d-win-title{display:none}
 .k-video{flex:1;background:radial-gradient(circle at 30% 30%,#3B3466,#14121F);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;line-height:1.6}
 .k-video small{font-size:14px;color:#CFC8E0}
@@ -419,7 +419,8 @@ button{font:inherit;color:inherit}
 .k-sniprect{position:absolute;display:none;border:2px solid #fff;background:rgba(255,255,255,.22);box-shadow:0 0 0 1px #5A8CF0}
 .k-snipa{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%}
 .k-snipa.hint-glow{background:rgba(255,140,120,.5)}
-.k-toast{position:absolute;left:12px;bottom:52px;background:#3D3A4F;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:65;max-width:420px}
+.k-toast{position:absolute;left:12px;bottom:52px;background:#3D3A4F;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:65;max-width:420px;pointer-events:none}
+.k-toast.r{left:auto;right:12px}
 .k-err{display:flex;gap:16px;padding:20px;align-items:center;font-size:14px;line-height:1.6}
 .k-err>b{font-size:42px;font-weight:normal}.k-err-h{font-size:16px}.k-err code{background:#F3F0FA;padding:0 5px;border-radius:4px}
 .k-board{padding:4px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
