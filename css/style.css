@@ -439,6 +439,10 @@ button{font:inherit;color:inherit}
 .case-note{margin-top:10px;background:#F6F3FC;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.5}
 .case-note .case-h{font-family:var(--font-title);font-size:16px;margin-bottom:2px}
 .case-note .ok{color:var(--ink)}.case-note .next{color:var(--coralD)}.case-note .left{color:var(--ink2)}
+.case-aim{line-height:1.45;word-break:keep-all}.case-aim b{color:var(--coralD)}
+.case-lab{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 3px}.case-lab span{border-radius:9px;padding:2px 9px;background:#fff;border:2px solid #E3DFEE}.case-lab .o{border-color:#8CCFB2}.case-lab .x{border-color:#F2A79C}
+.case-tag{margin-top:6px;font-family:var(--font-title)}.case-tag div{display:flex;gap:6px;margin-top:4px}.case-tag button{flex:1;border:3px solid #F2C3BA;background:#fff;border-radius:12px;padding:5px 4px;font-size:15px}.case-tag button:hover{background:#FFF1EE;border-color:var(--coral)}
+.k-file em.when{color:#6E6A82;font-size:12px}
 .case-looks{margin-top:8px;padding-top:8px;border-top:1px dashed #DDD6EC;font-size:14px;line-height:1.5}
 .rush-best{font-size:18px;color:var(--ink2);line-height:1.5}.rush-best b{font-family:var(--font-title);font-size:40px;color:var(--ink)}.rush-best small{display:block;font-size:15px}.rush-best small b{font-size:inherit;font-family:inherit;color:var(--coralD)}
 /* 지도: 번호 이름표 + 오른쪽 길 안내판 */

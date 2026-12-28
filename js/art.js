@@ -343,6 +343,8 @@
         if (p.kind === 'lan') el(pg, 'rect', { x: u + w / 2 - 0.9, y: v + h - 1, width: 1.8, height: 1, fill: '#C9B26A' });
       }
       if (PORT_LABEL[p.id]) el(F, 'text', { x: u + w / 2, y: v - 0.5, 'font-size': 1.1, 'text-anchor': 'middle', fill: '#6E6A82', 'font-family': 'Jua, sans-serif' }, PORT_LABEL[p.id]);
+      if (st.lab && p.kind === 'usb') el(F, 'text', { x: u < 10 ? u - 0.9 : u + w + 0.9, y: v + h - 0.3, 'font-size': 1.9, 'text-anchor': 'middle', fill: '#D9503F', 'font-family': 'Jua, sans-serif' }, p.id.slice(-1));
+      if (st.tagged === 'port' && st.deadPorts.includes(p.id)) el(F, 'text', { x: u + w / 2, y: v + h - 0.2, 'font-size': 2.2, 'text-anchor': 'middle' }, '🏷️');
       pos[p.id] = P(o, u + w / 2, 20, 74 - (v + h / 2));
     });
     // 이어폰 단자 설명

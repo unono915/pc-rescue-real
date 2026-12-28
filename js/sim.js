@@ -22,6 +22,8 @@
  *  N8 열어 둔 화면은 저절로 바뀌지 않는다. 새로고침(F5, ↻)을 해야 새 내용을 다시 받아 온다.
  *     '연결 없음' 화면은 연결이 돌아오면 브라우저가 스스로 다시 불러온다.
  *  N9 와이파이는 이름을 골라 비밀번호를 넣어야 이어진다. 누가 만든지 모르는 와이파이에는 잇지 않는다.
+ *  F1 USB 구멍 하나만, 또는 기기 하나만 고장 날 수 있다. 자리를 바꿔 꽂아 보면 어느 쪽인지 가려진다 (st.lab 이 있는 사건).
+ *  F2 망가진 선은 맞는 구멍에 꽂아도 신호가 가지 않는다 (st.broken).
  */
 (function () {
   'use strict';
@@ -99,6 +101,9 @@
     // 기본 연결
     const def = { hdmi: st.gpu ? 'gpu-hdmi' : 'mb-hdmi', pcpower: 'pc-power', monpower: 'tap2', mouse: 'mb-usb1', keyboard: 'mb-usb2' };
     st.cables = Object.assign(def, init && init.cables || {});
+    // 고장 난 부품: broken = 망가진 선·기기, deadPorts = 죽은 USB 구멍. lab 이면 꽂아 볼 때마다 실험 기록을 남긴다
+    st.broken = Object.assign({}, init && init.broken); st.deadPorts = ((init && init.deadPorts) || []).slice();
+    if (st.lab) { st.tests = []; logTest(st, 'keyboard'); logTest(st, 'mouse'); }
     // 인터넷 층: st.net 이 있는 출동에서만 (없으면 다른 출동은 그대로)
     if (init && init.net) {
       st.net = Object.assign({
@@ -148,6 +153,16 @@
     return n.shown;
   }
 
+  // USB 기기가 실제로 움직이나 (F1)
+  const usbOk = (st, id) => !!(at(st, id) && at(st, id).includes('usb') && !st.deadPorts.includes(at(st, id)) && !st.broken[id]);
+  const portNo = (p) => String(p || '').slice(-1);
+  function logTest(st, dev) {
+    const port = at(st, dev); if (!port) return;
+    st.tests = st.tests.filter(t => t.dev !== dev || t.port !== port).concat({ dev, port, ok: usbOk(st, dev) });
+  }
+  // 실험으로 범인이 가려졌나: 다른 구멍에서 되면 구멍 탓, 다른 구멍에서도 안 되면 마우스 탓
+  const labSure = (st) => !!st.tests && st.tests.some(t => t.dev === 'mouse' && t.port !== 'mb-usb1');
+
   const has = (st, id) => st.cables[id] !== undefined;
   const at = (st, id) => st.cables[id] || null;
 
@@ -159,7 +174,7 @@
     // 영상 연결 (D3, D5)
     let videoKind = null, videoPort = null;
     for (const c of ['hdmi', 'dp']) {
-      if (!has(st, c) || !at(st, c)) continue;
+      if (!has(st, c) || !at(st, c) || st.broken[c]) continue; // F2
       const port = at(st, c);
       const live = st.gpu ? port.startsWith('gpu-') : port.startsWith('mb-');
       if (live) { videoKind = c; videoPort = port; }
@@ -173,8 +188,8 @@
     else screen = 'desktop';
     const monLed = !monitorOn ? 'off' : (screen === 'nosignal' ? 'blink' : 'on');
     const pcLed = !pcRunning ? 'off' : (st.sleep ? 'blink' : 'on');
-    const mouseOk = at(st, 'mouse') && at(st, 'mouse').includes('usb');
-    const keyboardOk = at(st, 'keyboard') && at(st, 'keyboard').includes('usb');
+    const mouseOk = usbOk(st, 'mouse');
+    const keyboardOk = usbOk(st, 'keyboard');
     const sound = has(st, 'headset') ? (at(st, 'headset') === 'jack-green' ? 'ok' : (at(st, 'headset') === 'jack-pink' ? 'mic' : 'none')) : 'ok';
     const net = st.net ? netState(st, pcRunning) : undefined;
     return { pcPower, monPower, pcRunning, monitorOn, videoKind, videoPort, signal, screen, monLed, pcLed, mouseOk: !!mouseOk, keyboardOk: !!keyboardOk, sound, net };
@@ -232,8 +247,8 @@
         } else r.msg = '파워 스위치를 O 로 껐어요.';
         break;
       case 'wake': // 키보드·마우스 (D6)
-        if (arg === 'keyboard' && !before.keyboardOk) { r.msg = '키보드를 눌러도 반응이 없어요. 선이 빠졌나?'; r.sfx = 'dud'; break; }
-        if (arg === 'mouse' && !before.mouseOk) { r.msg = '마우스를 움직여도 반응이 없어요. 선이 빠졌나?'; r.sfx = 'dud'; break; }
+        if (arg === 'keyboard' && !before.keyboardOk) { r.msg = '키보드를 눌러도 반응이 없어요. ' + (at(st, 'keyboard') ? '선은 꽂혀 있는데…' : '선이 빠졌나?'); r.sfx = 'dud'; break; }
+        if (arg === 'mouse' && !before.mouseOk) { r.msg = '마우스를 움직여도 반응이 없어요. ' + (at(st, 'mouse') ? '선은 꽂혀 있는데…' : '선이 빠졌나?'); r.sfx = 'dud'; break; }
         if (before.pcRunning && st.sleep) { st.sleep = false; r.msg = '절전 모드에서 깨어났어요.'; }
         break;
       case 'plug': { // arg = {cable, port}
@@ -243,6 +258,11 @@
         const busy = Object.keys(st.cables).find(c => st.cables[c] === arg.port && c !== arg.cable);
         if (busy) { r.msg = '그 구멍은 이미 쓰고 있어요.'; r.sfx = 'dud'; r.reject = true; break; }
         st.cables[arg.cable] = arg.port; r.sfx = 'plug';
+        if (st.broken[arg.cable] && info.kind === 'hdmi') r.msg = '꽂았는데도 신호가 안 가요. 구멍이 아니라 선이 이상한 걸까요?';
+        if (st.lab && info.kind === 'usb') {
+          logTest(st, arg.cable);
+          r.msg = info.name.replace(' 선', '') + ' → ' + portNo(arg.port) + '번 구멍: ' + (usbOk(st, arg.cable) ? '○ 움직여요!' : '✕ 반응이 없어요.');
+        }
         if (arg.cable === 'pcpower' && st.tap) st.pcOn = false; // 전원선을 꽂아도 본체는 버튼을 눌러야 켜진다
         break;
       }
@@ -256,6 +276,18 @@
         } else if (was && arg.goodPort === was) {
           r.wrong = true; r.msg = '제대로 꽂혀 있던 선을 뽑았어요.';
         }
+        break;
+      }
+      case 'tag': { // 고장 딱지 붙이기 (F1): 붙이면 선생님이 새것으로 바꿔 주거나 그 구멍을 막아 둔다
+        const real = st.broken.mouse ? 'mouse' : 'port';
+        if (arg !== real) {
+          r.wrong = true;
+          r.msg = arg === 'pc' ? '화면도 나오고 키보드도 움직여요. 본체 전체가 고장 난 건 아니에요.' : arg === 'mouse' ? '실험 기록을 봐요. 이 마우스는 다른 구멍에서 잘 움직였어요!' : '실험 기록을 봐요. 이 마우스는 다른 구멍에서도 안 움직였어요.';
+          break;
+        }
+        st.tagged = arg; r.sfx = 'plug';
+        if (arg === 'mouse') { st.broken.mouse = false; r.msg = '선생님이 딱지를 보고 새 마우스로 바꿔 주셨어요!'; }
+        else r.msg = '1번 구멍에 딱지를 붙였어요. 이제 아무도 헷갈리지 않아요!';
         break;
       }
       case 'startMenu':
@@ -364,5 +396,5 @@
     }
   }
 
-  window.SIM = { create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, WIFIS, ROUTER_WAIT };
+  window.SIM = { labSure, portNo, create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, WIFIS, ROUTER_WAIT };
 })();

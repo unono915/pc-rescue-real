@@ -29,12 +29,13 @@
   function start(zone, mission, idx, endCb) {
     onEnd = endCb;
     if (window.TRAIN) window.TRAIN.stop();
-    const st = SIM.create(mission.init);
+    // variants: 같은 증상인데 원인이 다른 사건은 할 때마다 하나를 고른다 (시범은 늘 init)
+    const vs = mission.variants, st = SIM.create(vs ? vs[Math.floor(Math.random() * vs.length)] : mission.init);
     M = { zone, m: mission, idx, st, view: 'front', wrong: 0, hintLevel: 0, pointerHint: false,
       patience: 1, t0: performance.now(), lastAct: performance.now(), looks: new Map(), done: false,
       lastScreen: null, drag: null, hold: null, target: null, gaveUp: false, drill: !!mission.drill,
       net: !!st.net, solved: false, tri: newTri(mission), netSig: '', time: mission.time,
-      phase: 1, switching: false, revealed: new Set(), caseAt: -1, caseLvl: 0, caseSig: '', deskHit: [] };
+      phase: mission.steps && mission.drill ? 2 : 1, switching: false, revealed: new Set(), caseAt: -1, caseLvl: 0, caseSig: '', deskHit: [] };
     $('#scr-mission').classList.toggle('drill', M.drill);
     $('#scr-mission').classList.toggle('net', M.net);
     $('#scr-mission').classList.toggle('triage', !!M.tri);
@@ -165,7 +166,9 @@
       const e = endPos(id, back);
       const plugged = !!M.st.cables[id];
       const cg = g(layer, { 'data-cable': id, 'data-look-cable': id });
-      el(cg, 'path', { d: cablePath(a, e, plugged), stroke: info.color, 'stroke-width': id === 'mouse' || id === 'keyboard' || id === 'headset' || id === 'lan' ? 5 : 8, fill: 'none', 'stroke-linecap': 'round', class: 'cable-line' });
+      const dd = cablePath(a, e, plugged);
+      el(cg, 'path', { d: dd, stroke: info.color, 'stroke-width': id === 'mouse' || id === 'keyboard' || id === 'headset' || id === 'lan' ? 5 : 8, fill: 'none', 'stroke-linecap': 'round', class: 'cable-line' });
+      if (M.st.broken[id] && info.kind === 'hdmi') el(cg, 'path', { d: dd, class: 'cable-fray', fill: 'none', stroke: '#FFB347', 'stroke-width': 13, pathLength: 100, 'stroke-dasharray': '0 70 1.4 1 1.4 1 1.4 100' }); // 벗겨진 자리
       const head = ART.plugShape(cg, e, info.kind, info.color, { class: 'plug-head' });
       el(head, 'circle', { cx: e[0], cy: e[1] + 6, r: 26, fill: 'transparent' });
       if (!plugged) {
@@ -310,9 +313,9 @@
     // 처음 상태로
     closeOS(); $('#m-coach').classList.remove('on'); $('#m-explain').classList.remove('on');
     M.st = SIM.create(M.m.init); M.target = null; M.looks = new Map(); M.explainAt = 0; M.tri = newTri(M.m); M.wifiPick = null;
+    if (M.m.steps) { M.revealed = new Set(); M.caseSig = ''; M.deskHit = []; M.caseAt = -1; }
     if (M.m.then) {
       window.TRAIN.stop(); M.phase = 1; M.drill = false; M.switching = false; M.net = !!M.st.net; M.netSig = '';
-      M.revealed = new Set(); M.caseSig = ''; M.deskHit = []; M.caseAt = -1;
       $('#scr-mission').classList.remove('drill'); $('#scr-mission').classList.toggle('net', M.net); $('#os').classList.toggle('net', M.net);
       $('#m-looks-h').textContent = '🔍 살펴본 것';
     }
@@ -474,7 +477,7 @@
   }
 
   /* ---------------- 종합 출동: 복합 사건 ---------------- */
-  // 사건 수첩: 해결한 것은 ✅, 힌트로 알게 된 것은 👉, 나머지는 '아직 모르는 문제 n개'로만 보여 준다
+  // 사건 수첩: 🎯 어떻게 되면 끝인지 + 해낸 것 ✅ + 힌트로 알게 된 것 👉. 푸는 순서나 남은 개수는 알려 주지 않는다
   function caseDone() {
     const os = M.phase === 2 ? window.TRAIN.os() : null, d = SIM.derive(M.st);
     // 화면 속 일은 지금 상태로 본다 (되돌리면 다시 남은 문제). 화면 속이 정리된 뒤에는 마지막으로 본 것을 쓴다
@@ -482,17 +485,21 @@
   }
   function caseSync(force) {
     const box = $('#m-case'); if (!box || !M || !M.m.steps) return;
-    const done = caseDone(), sig = done.join() + '|' + [...M.revealed].join() + '|' + M.phase;
+    const done = caseDone(), st = M.st, sig = done.join() + '|' + [...M.revealed].join() + '|' + M.phase + '|' + (st.lab ? JSON.stringify(st.tests) + st.tagged : '');
     if (!force && sig === M.caseSig) return;
     M.caseSig = sig;
-    const rows = M.m.steps.map((s, i) => done[i] ? `<div class="ok">✅ ${s.t}</div>` : M.revealed.has(i) ? `<div class="next">👉 ${s.t}</div>` : '').join('');
-    const left = done.filter((v, i) => !v && !M.revealed.has(i)).length;
-    box.innerHTML = `<div class="case-h">🧩 사건 수첩</div>${rows}${left ? `<div class="left">❓ 아직 모르는 문제 ${left}개</div>` : ''}`;
+    const rows = M.m.steps.map((s, i) => done[i] ? (s.quiet ? '' : `<div class="ok">✅ ${s.t}</div>`) : M.revealed.has(i) ? `<div class="next">👉 ${s.t}</div>` : '').join('');
+    const aim = (M.m.then && M.phase === 2 && M.m.aim2) || M.m.aim;
+    // 실험 기록(F1)과 고장 딱지: 자리를 바꿔 꽂아 본 뒤에야 딱지를 붙일 수 있다
+    const NAME = { mouse: '🖱️ 마우스', keyboard: '⌨️ 키보드' };
+    const lab = !st.lab ? '' : `<div class="case-lab">${st.tests.map(t => `<span class="${t.ok ? 'o' : 'x'}">${NAME[t.dev]} → ${SIM.portNo(t.port)}번 ${t.ok ? '○' : '✕'}</span>`).join('')}</div>` +
+      (st.tagged ? '' : st.tests.length > 2 ? '<div class="case-tag">🏷️ 고장 딱지 붙이기<div><button data-tag="mouse">마우스</button><button data-tag="port">1번 구멍</button><button data-tag="pc">본체</button></div></div>' : '');
+    box.innerHTML = `<div class="case-aim">🎯 ${aim}</div>${lab}${rows}`;
     const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
   }
   function caseIdle() {
     M.hintLevel = Math.max(M.hintLevel, 1);
-    $('#m-coach-text').innerHTML = M.phase === 2 ? '친구가 하려던 일이 뭐였죠? 화면 속에서 이어서 해 봐요.' : (M.m.idle || '어디부터 볼까요? 불빛·선·화면을 하나씩 살펴봐요.');
+    $('#m-coach-text').innerHTML = M.m.then && M.phase === 2 ? (M.m.idle2 || '🎯 를 다시 읽어 봐요. 아직 안 된 것은 무엇일까요?') : (M.m.idle || '어디부터 볼까요? 불빛·선·화면을 하나씩 살펴봐요.');
     $('#m-coach').classList.add('on'); window.SND.play('look');
   }
   // 힌트를 누를 때마다 지금 막힌 문제를 하나 알려 주고, 한 번 더 누르면 짚어 준다
@@ -640,6 +647,8 @@
       'gpu-hdmi': '그래픽카드 HDMI', 'gpu-dp': '그래픽카드 DP', 'mb-hdmi': '메인보드 HDMI', 'pc-power': '본체 전원 구멍',
       'jack-green': '초록 구멍', 'jack-pink': '분홍 구멍', 'mb-lan': '본체 랜선 구멍에 꽂힘'
     }[port] || (port.startsWith('tap') ? '멀티탭' : port.includes('usb') ? 'USB 구멍' : port));
+    if (M.st.lab && port && port.includes('usb')) { const ok = SIM.derive(M.st)[id + 'Ok']; return { name: info.name, value: `${SIM.portNo(port)}번 구멍 · ${ok ? '움직임' : '반응 없음'}`, tone: ok ? 'ok' : 'bad' }; }
+    if (M.st.broken[id]) return { name: info.name, value: `${where} · 껍질이 벗겨지고 꺾였어요`, tone: 'bad' };
     return { name: info.name, value: where, tone: port ? 'ok' : 'bad' };
   }
   function showTip(e, text) {
@@ -690,7 +699,7 @@
         const info = SIM.CABLE_INFO[M.drag.id];
         const a = M.back.anchors[M.drag.id] || [600, 120];
         const n = M.drag.node;
-        n.querySelector('.cable-line').setAttribute('d', cablePath(a, [p.x, p.y - 10], false));
+        n.querySelectorAll('.cable-line,.cable-fray').forEach(x => x.setAttribute('d', cablePath(a, [p.x, p.y - 10], false)));
         const head = n.querySelector('.plug-head');
         const e0 = endPos(M.drag.id, M.back);
         head.setAttribute('transform', `translate(${p.x - e0[0]} ${p.y - 10 - e0[1]})`);
@@ -726,6 +735,8 @@
         }
         if (best && best !== drag.from) {
           const r = doAct('plug', { cable: drag.id, port: best });
+          $('#m-tip').style.display = 'none';
+          if (M && M.st.lab && r && !r.reject) { const c = cableLook(drag.id); addLook('cable-' + drag.id, c.name, c.value, c.tone); } // 옮겨 꽂은 뒤의 상태로
           if (r && r.reject && drag.from) { /* 원래 자리에 그대로 */ }
         } else if (!best && drag.from) {
           doAct('unplug', { cable: drag.id, goodPort: M.m.good ? M.m.good[drag.id] : undefined });
@@ -802,6 +813,7 @@
     const ni = $('#os-neticon');
     ni.addEventListener('mouseenter', () => { if (M && M.net && !M.done) { const d = SIM.derive(M.st); addLook('net', ART.LOOK_NAME.net, ART.LOOK.net(d, M.st), lookTone('net', d, M.st)); } });
     ni.addEventListener('click', () => { $('#os-netfly').classList.toggle('on'); if (M.target === 'neticon') { M.target = null; syncOS(); } });
+    $('#m-call').addEventListener('click', (e) => { const b = e.target.closest('[data-tag]'); if (b && M && !M.done && M.st.lab && !M.st.tagged) doAct('tag', b.dataset.tag); });
     $('#m-tri').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || !M || M.done || !M.tri || M.solved) return;
       if (b.dataset.chk) triCheck(b.dataset.chk); else if (b.dataset.pick) triPick(b.dataset.pick); else if (b.dataset.act) triAct(+b.dataset.act);

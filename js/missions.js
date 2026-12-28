@@ -2,7 +2,7 @@
 /* 구역과 출동 데이터. 새 출동은 여기에 같은 모양으로 더하면 된다.
  * init: SIM.create 에 넘길 처음 상태 / win(st,d): 해결 조건 / hints: [일반 힌트, 콕 집는 힌트(target)]
  * loose: 바닥에 빠져 있는 선(뒤에서 보기) / good: 원래 맞는 자리(뽑으면 헛손질)
- * 종합 출동(복합 사건): steps = 사건 수첩 [{ t, sim(st,d) 또는 desk(os), hints: [알려 주기, 짚어 주기] }]
+ * 종합 출동: aim = 어떻게 되면 끝인지 / aim2 = 화면 속으로 들어간 뒤의 aim / variants = 할 때마다 바뀌는 원인 / steps = 사건 수첩 [{ t, sim(st,d) 또는 desk(os), hints: [알려 주기, 짚어 주기] }]
  *   then = 본체 쪽(win)을 고친 뒤 이어지는 화면 속 일 (js/desk.js 의 case…) / idle = 오래 멈췄을 때 답을 주지 않는 안내
  */
 (function () {
@@ -29,8 +29,8 @@
       desc: '복사·붙여넣기, 되돌리기, 저장, 모두 고르기, 바탕화면 보기, 창 바꾸기, 화면 캡처, 창 분할! 아래 화면 키보드나 진짜 키보드로 단축키를 눌러요.' },
     { id: 'clip', road: 'pc', name: '복붙 연습실', icon: '📋', sub: '복사·붙여넣기 숙달', color: '#FFF3D6', ready: true,
       desc: '복사·붙여넣기를 손에 익혀요! 두 번 딸깍은 낱말, 세 번 딸깍은 한 줄, 끌기는 원하는 만큼. 고르고 Ctrl + C · X · V. 할 때마다 글이 바뀌니 여러 번 연습해요.' },
-    { id: 'rush', road: 'end', name: '종합 출동', icon: '🚨', sub: '복합 사건', color: '#FFC9C0', ready: true,
-      desc: '친구는 “고장났어요!” 한마디뿐인데, 문제는 하나가 아니에요. 할 일 목록 없이 직접 살펴보고, 본체·선부터 화면 속 일까지 배운 것을 모두 써서 해결해요.' }
+    { id: 'rush', road: 'end', name: '종합 출동', icon: '🚨', sub: '처음 보는 문제', color: '#FFC9C0', ready: true,
+      desc: '배운 적 없는 문제예요! 하지만 두 길에서 배운 것을 잘 쓰면 풀 수 있어요. 바꿔 꽂아 실험하고, 다른 길을 찾고, 증거를 견줘요. 푸는 방법은 하나가 아니에요.' }
   ];
 
   const desktop = (st, d) => d.screen === 'desktop';
@@ -543,118 +543,107 @@
       }
     ],
 
-    // 종합 출동: 여러 구역에서 배운 것을 함께 써야 풀리는 복합 사건. 할 일 목록 대신 사건 수첩에 찾은 것이 쌓인다.
+    // 종합 출동: 앞에서 한 출동을 섞어 내지 않는다. 배운 규칙을 도구로 써서 처음 보는 문제 하나를 푼다.
+    // aim = 어떻게 되면 끝인지(수첩에 늘 보인다), steps = 해냈을 때·힌트를 눌렀을 때만 보이는 알아낸 것
     rush: [
       {
-        id: 'rush-1', student: '도하', seat: 8, face: '🧑‍🎓', faceBg: '#FFE3EC', then: 'caseSnip',
-        call: '오류 화면을 선생님께 보내야 하는데\n모니터에 “신호 없음”만 떠요!',
-        init: { cables: { hdmi: 'mb-hdmi' } }, good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 200,
+        id: 'case-mouse', skill: '바꿔 꽂아 실험하기', student: '도하', seat: 8, face: '🧑‍🎓', faceBg: '#FFE3EC',
+        call: '선은 잘 꽂혀 있는데 마우스가 꿈쩍도 안 해요.\n마우스가 고장일까요, 구멍이 고장일까요?',
+        aim: '진짜 고장 난 것에만 <b>고장 딱지</b>를 붙이고, 마우스와 키보드가 모두 움직이게 하기',
+        init: { lab: true, deadPorts: ['mb-usb1'] }, variants: [{ lab: true, deadPorts: ['mb-usb1'] }, { lab: true, broken: { mouse: true } }],
+        good: { hdmi: 'gpu-hdmi', pcpower: 'pc-power', monpower: 'tap2' }, time: 240,
+        win: (st, d) => !!st.tagged && d.mouseOk && d.keyboardOk && d.screen === 'desktop',
+        idle: '보기만 해서는 알 수 없어요. 자리를 <b>하나만 바꿔</b> 보면 무엇이 달라질까요?',
+        steps: [
+          { t: '<b>다른 구멍</b>에 꽂아 견줘 보기', sim: (st) => window.SIM.labSure(st),
+            hints: [{ text: '선은 꽂혀 있어요. 그럼 <b>마우스</b> 탓일까요, <b>구멍</b> 탓일까요? 본체 뒤에서 하나만 바꿔 시험해 봐요.' },
+                    { text: '마우스 선을 뽑아 비어 있는 <b>3번</b>이나 <b>4번</b> 구멍에 꽂아 봐요.', target: 'viewBack' }] },
+          { t: '고장 난 것에 <b>딱지</b> 붙이기', sim: (st) => !!st.tagged,
+            hints: [{ text: '실험 기록을 읽어 봐요. 같은 마우스가 다른 구멍에서는 어땠나요?' },
+                    { text: '다른 구멍에서 ○ 면 <b>1번 구멍</b> 탓, 다른 구멍에서도 ✕ 면 <b>마우스</b> 탓이에요. 왼쪽 수첩에서 딱지를 붙여요.' }] },
+          { t: '마우스와 키보드 모두 움직이게 하기', sim: (st, d) => d.mouseOk && d.keyboardOk,
+            hints: [{ text: '마우스와 키보드가 모두 잘 되는 구멍에 꽂혀 있나요?' }, { text: '빠져 있거나 1번 구멍에 있는 선을 다른 USB 구멍으로 옮겨요.', target: 'viewBack' }] }
+        ],
+        learn: '무엇이 고장인지 모를 때는 <b>하나만 바꿔서</b> 견줘요.<br>다른 구멍에서 되면 <b>구멍</b> 탓, 다른 구멍에서도 안 되면 <b>기기</b> 탓!',
+        thanks: '멀쩡한 걸 버릴 뻔했어요. 바꿔 꽂아 보면 되는구나!'
+      },
+      {
+        id: 'case-cable', skill: '다른 길 만들기', student: '소윤', seat: 4, face: '👩‍🎓', faceBg: '#FFF0C2',
+        call: '곧 발표인데 모니터에 “신호 없음”만 떠요.\nHDMI 선을 다시 꽂아 봐도 똑같아요!',
+        aim: '지금 책상에 있는 것만으로 <b>화면이 나오게</b> 하기',
+        init: { broken: { hdmi: true }, cables: { dp: null } }, loose: ['dp'],
+        good: { mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 220,
         win: desktop,
-        idle: '문제가 하나만은 아닐 수 있어요. 모니터 불빛, 본체 뒤 선, 화면을 하나씩 살펴봐요.',
+        idle: '꽂힌 자리는 맞아요. 그럼 <b>선 자체</b>는 어떤가요? 본체 뒤의 물건을 하나씩 살펴봐요.',
         steps: [
-          { t: '모니터 선을 <b>그래픽카드</b> 구멍으로 옮기기', sim: (st) => !!st.cables.hdmi && st.cables.hdmi.startsWith('gpu-'),
-            hints: [{ text: '모니터 불빛이 깜빡이면 켜졌지만 화면 신호가 안 온다는 뜻이에요. 본체 뒤 <b>모니터 선</b>을 살펴봐요.' },
-                    { text: 'HDMI 선이 위쪽 <b>메인보드</b> 구멍에 있어요. 그래픽카드가 있으면 아래쪽 <b>그래픽카드</b> 구멍으로!', target: 'viewBack' }] },
-          { t: '<b>Win + Shift + S</b> 로 오류 창 찍기', desk: (os) => !!(os.clip && os.clip.type === 'image' && os.clip.ok) || !!os.flags.pasted,
-            hints: [{ text: '오류 창을 말로 설명하기보다 <b>사진으로 찍어</b> 보내면 선생님이 바로 알아요. 화면 캡처 단축키는?' },
-                    { text: '<b>Win + Shift + S</b> 를 누르고, 오류 창을 덮도록 끌어요.' }] },
-          { t: '게시판에 <b>Ctrl + V</b> 로 붙여 넣고 올리기', desk: (os) => !!os.flags.sent,
-            hints: [{ text: '찍은 사진은 눈에 안 보여도 기억돼 있어요. 게시판 글쓰기 칸에 붙여 볼까요?' },
-                    { text: '글쓰기 칸을 누르고 <b>Ctrl + V</b>, 그다음 <b>올리기</b>!' }] }
+          { t: '망가진 HDMI 선 대신 <b>DP 선</b>으로 잇기', sim: (st, d) => d.videoKind === 'dp',
+            hints: [{ text: 'HDMI 선에 마우스를 올려 자세히 봐요. 못 쓰는 선이라면, 화면을 보낼 <b>다른 길</b>은 없을까요?' },
+                    { text: '바닥의 <b>DP 선</b>을 그래픽카드의 <b>DP 구멍</b>에 꽂아요.', target: 'viewBack' }] },
+          { t: '모니터 <b>입력 신호</b>도 DP로 바꾸기', sim: (st) => st.monInput === 'dp',
+            hints: [{ text: '본체는 이제 DP로 화면을 보내요. 그런데 모니터는 어느 선을 <b>기다리고</b> 있을까요?' },
+                    { text: '앞에서 모니터의 <b>입력 단추</b>를 눌러 DP로 바꿔요.', target: 'monInput' }] }
         ],
-        learn: '“신호 없음”은 본체 쪽 문제부터! 그래픽카드가 있으면 모니터 선은 <b>그래픽카드</b> 구멍에.<br>오류 화면은 <b>Win + Shift + S</b> 로 찍어 <b>Ctrl + V</b> 로 붙여 보내요.',
-        thanks: '선 하나 옮기고 사진까지! 선생님이 바로 고쳐 주셨어요.'
+        learn: '고칠 수 없으면 <b>같은 일을 하는 다른 길</b>을 찾아요. HDMI 와 DP 는 둘 다 화면을 보내는 선!<br>길을 바꾸면 모니터 <b>입력 신호</b>도 함께 바꿔요.',
+        thanks: '선이 망가졌는데도 화면이 나오다니! 발표하고 올게요.'
       },
       {
-        id: 'rush-2', student: '소윤', seat: 4, face: '👩‍🎓', faceBg: '#FFF0C2', then: 'caseTrash',
-        call: '모둠 보고서를 열어야 하는데 컴퓨터가 꿈쩍도 안 해요!\n어제 누가 청소하면서 정리했대요…',
-        init: { psu: false, pcOn: false }, time: 200,
-        win: desktop,
-        idle: '누가 “정리”했다면 바뀐 곳이 여러 군데일 수 있어요. 불빛부터 하나씩 살펴봐요.',
+        id: 'case-version', drill: 'caseVersion', desk: true, skill: '증거로 고르기', student: '윤아', seat: 9, face: '👧', faceBg: '#DCEBFA',
+        call: '보고서를 내야 하는데 ‘최종’ 파일이 여러 개예요!\n저는 하람, 도윤, 서진이랑 한 모둠이에요.',
+        aim: '<b>모둠원 네 명</b>의 이름과 <b>결과</b>가 다 있는 파일 <b>하나만</b> 📮 제출함에 넣기',
+        time: 260, idle: '파일 이름만 믿어도 될까요? 두 번 딸깍하면 <b>안에 든 글</b>을 볼 수 있어요.',
         steps: [
-          { t: '본체 뒤 <b>파워 스위치</b>를 I 로 켜기', sim: (st) => st.psu !== false,
-            hints: [{ text: '본체 버튼을 눌러도 조용하다면, 전기가 본체 <b>안으로</b> 들어가는 곳을 살펴봐요. 본체 뒤!' },
-                    { text: '전원선 옆 <b>파워 스위치</b>가 O(꺼짐)예요. <b>I</b> 로 켜요.', target: 'viewBack' }] },
-          { t: '본체 <b>전원 버튼</b> 짧게 누르기', sim: (st, d) => d.pcRunning,
-            hints: [{ text: '이제 본체에 전기는 들어와요. 그다음은요?' },
-                    { text: '앞에서 본체 <b>전원 버튼</b>을 짧게 딸깍!', target: 'pcPower' }] },
-          { t: '<b>휴지통</b>에서 모둠 보고서 복원하기', desk: (os) => os.fs.desktop.includes('모둠 보고서.hwp'),
-            hints: [{ text: '바탕화면에 보고서가 없어요. 지운 파일은 바로 사라지지 않고 어디로 갈까요?' },
-                    { text: '<b>휴지통</b>을 두 번 눌러 열고, 모둠 보고서를 오른쪽 클릭 → <b>복원</b>. (비우기는 절대 안 돼요!)' }] },
-          { t: '모둠 보고서 열기', desk: (os) => !!os.flags.opened,
-            hints: [{ text: '보고서가 제자리로 돌아왔어요. 이제 열어 봐요.' },
-                    { text: '바탕화면의 <b>모둠 보고서</b>를 두 번 딸깍!' }] }
+          { t: '이름 말고 <b>내용</b>을 열어 견주기', desk: (os) => os.flags.seen.size >= 2,
+            hints: [{ text: '‘진짜최종’이라고 써 있으면 진짜 최종일까요? 파일 속을 열어 견줘 봐요.' },
+                    { text: '파일을 <b>두 번 딸깍</b>하면 옆에 글이 보여요. 모둠원 이름과 결과를 확인해요.' }] },
+          { t: '조건에 맞는 파일을 <b>제출함</b>에 넣기', desk: (os) => os.fs.usb.length > 0,
+            hints: [{ text: '문서 폴더에 맞는 것이 없다면, 친구가 보내 준 파일은 어느 폴더에 있을까요?' },
+                    { text: '<b>⬇️ 다운로드</b>의 ‘보고서 (1)’을 열어 확인하고, 왼쪽 <b>📮 제출함</b>으로 끌어 놓거나 복사해 붙여요.' }] }
         ],
-        learn: '본체 뒤 <b>파워 스위치</b>가 O 면 버튼을 눌러도 안 켜져요. I 로 켜고 앞 버튼!<br>지운 파일은 <b>휴지통</b>에 남아요. 오른쪽 클릭 → <b>복원</b>하면 원래 자리로.',
-        thanks: '스위치에 휴지통까지… 발표 살았어요!'
+        learn: '파일 이름의 ‘최종’은 믿을 수 없어요. <b>저장한 시각</b>을 보고, <b>열어서</b> 확인해요.<br>가장 늦게 저장한 파일도 실수로 지워졌을 수 있어요!',
+        thanks: '가장 새 파일인 줄 알고 낼 뻔했어요. 열어 보길 잘했다!'
       },
       {
-        id: 'rush-3', student: '윤아', seat: 9, face: '👧', faceBg: '#DCEBFA', then: 'caseDown',
-        call: '선생님이 학습지를 올리셨대요.\n와이파이가 고장인지 저만 하나도 안 보여요!',
-        init: { net: { stale: true, newPost: '[학습지] 과학 학습지 — 내려받아 풀어 오세요' }, cables: { lan: null } }, loose: ['lan'],
-        good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 220,
-        win: (st, d) => d.screen === 'desktop' && d.net === 'ok' && st.net.shown === 'ok',
-        idle: '“와이파이 고장”이 정말일까요? 화면 아래 연결 아이콘, 공유기, 본체 뒤를 살펴봐요.',
+        id: 'case-offline', skill: '안 되면 돌아가기', student: '지후', seat: 12, face: '🧑', faceBg: '#E6F5EE', then: 'caseOffline',
+        call: '이번 시간 안에 보고서를 올려야 하는데\n인터넷이 안 돼요!',
+        aim: '내가 고칠 수 있는 문제인지 가려내고, 아니면 <b>선생님께 알리기</b>',
+        aim2: '선생님: “통신사 고장이라 오늘은 안 돼. <b>USB</b>에 담아 와. 방금 쓴 글까지 꼭!” 지후: “제 컴퓨터에도 남겨 둘래요.”',
+        init: { net: { outside: false } }, good: { lan: 'mb-lan', hdmi: 'gpu-hdmi', mouse: 'mb-usb1', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 280,
+        tellOk: true, win: (st) => st.net.told, thenMsg: '선생님: “통신사 고장이래. USB에 담아 올래?”',
+        idle: '나만 안 되는 걸까요, 모두 안 되는 걸까요? 옆 친구와 랜선, 공유기를 살펴봐요.',
+        idle2: 'USB에 담긴 파일에 <b>방금 쓴 글</b>도 들어 있을까요? 메모장 제목 줄을 자세히 봐요.',
         steps: [
-          { t: '빠진 <b>랜선</b> 꽂기 (와이파이 문제가 아니었어요)', sim: (st) => st.cables.lan === 'mb-lan',
-            hints: [{ text: '연결 아이콘과 공유기 불빛을 봐요. 이 컴퓨터는 와이파이가 아니라 무엇으로 인터넷에 이어져 있을까요?' },
-                    { text: '<b>랜선</b>이 빠졌어요. 뒤에서 보기에서 노란 랜선을 본체의 랜선 구멍에!', target: 'viewBack' }] },
-          { t: '<b>새로고침</b>(F5)으로 새 글 받기', sim: (st) => st.net.shown === 'ok',
-            hints: [{ text: '인터넷은 이어졌는데 학습지 글이 안 보여요. 이 화면은 <b>언제</b> 열어 둔 걸까요?' },
-                    { text: '화면을 크게 열고 <b>↻</b>(또는 F5)를 눌러요.', target: 'reload' }] },
-          { t: '받은 파일이 가는 <b>다운로드</b> 폴더 찾기', desk: (os) => !!os.flags.downSeen,
-            hints: [{ text: '학습지를 받았다는데 어디 있을까요? 인터넷에서 받은 파일이 가는 폴더가 따로 있어요.' },
-                    { text: '<b>📁 파일 탐색기</b>를 열고 <b>⬇️ 다운로드</b> 폴더!' }] },
-          { t: '과학 학습지 열기', desk: (os) => !!os.flags.opened,
-            hints: [{ text: '찾았으면 열어 봐요.' }, { text: '<b>과학 학습지</b>를 두 번 딸깍!' }] }
+          { t: '모두 안 되는 것을 확인하고 <b>선생님께 알리기</b>', sim: (st) => !!st.net && st.net.told,
+            hints: [{ text: '랜선은 멀쩡해요. <b>옆 친구</b> 컴퓨터는 어떤가요? 내가 고칠 수 있는 문제일까요?' },
+                    { text: '옆 친구에게 마우스를 올려 살펴본 뒤, 아래의 <b>선생님께 알리기</b>를 눌러요.', target: 'tell' }] },
+          { t: '방금 쓴 글까지 <b>저장</b>하기', desk: (os) => !!os.flags.docs,
+            hints: [{ text: '메모장 제목 앞에 <b>*</b> 가 있어요. 지금 파일을 복사하면 방금 쓴 글도 따라갈까요?' },
+                    { text: '메모장에서 <b>Ctrl + S</b> 로 먼저 저장해요.' }] },
+          { t: '새 글이 든 파일을 <b>USB</b>에도, 컴퓨터에도 두기', desk: (os) => !!os.flags.docs && !!os.flags.fresh && os.fs.usb.includes('우리 동네 조사.txt') && os.fs.docs.includes('우리 동네 조사.txt'),
+            hints: [{ text: '양쪽에 다 있어야 해요. 옮기기와 복사하기 중 어느 쪽일까요?' },
+                    { text: '문서 폴더에서 ‘우리 동네 조사’를 누르고 <b>Ctrl + C</b> → <b>💾 USB</b> 를 열고 <b>Ctrl + V</b>.' }] }
         ],
-        learn: '“와이파이 고장”이 아니라 <b>랜선</b>이 빠졌던 거예요. 열어 둔 화면은 <b>F5</b>로 새로 받아요.<br>인터넷에서 받은 파일은 <b>다운로드</b> 폴더로 가요.',
-        thanks: '와이파이 탓이 아니었네! 학습지 찾았어요.'
+        learn: '모두 안 되는 인터넷은 내가 못 고쳐요. 알리고 나서 <b>인터넷 없이 되는 방법</b>을 찾아요.<br>저장 안 한 글은 파일에 없어요. <b>저장 먼저, 복사는 그다음!</b>',
+        thanks: '인터넷이 없어도 낼 수 있구나! 방금 쓴 것도 다 들어갔어요.'
       },
       {
-        id: 'rush-4', student: '지후', seat: 12, face: '🧑', faceBg: '#E6F5EE', then: 'caseResearch',
-        call: '조사 보고서를 이번 시간에 끝내야 하는데\n컴퓨터가 말을 안 들어요!',
-        init: { cables: { mouse: null } }, loose: ['mouse'], good: { hdmi: 'gpu-hdmi', keyboard: 'mb-usb2', pcpower: 'pc-power', monpower: 'tap2' }, time: 260,
-        win: (st, d) => d.screen === 'desktop' && d.mouseOk,
-        idle: '화면은 나오는데 “말을 안 듣는다”면? 손으로 쓰는 것들부터 살펴봐요.',
+        id: 'case-trace', drill: 'caseTrace', desk: true, skill: '흔적 안 남기기', student: '은채', face: '🧒', faceBg: '#FFE3B8', role: '도서관 공용 컴퓨터',
+        call: '함께 쓰는 컴퓨터에서 자기소개서를 썼어요.\n집에 가져가고, 여기엔 안 남았으면 좋겠어요!',
+        aim: '<b>자기소개서와 증명사진</b>은 USB에. 이 컴퓨터 <b>어디에도</b> 은채 파일은 없게. 다른 사람 파일은 그대로!',
+        time: 300, idle: '복사하면 원래 파일은 어떻게 되죠? 삭제한 파일은 바로 사라질까요?',
         steps: [
-          { t: '빠진 <b>마우스 선</b>을 USB 구멍에 꽂기', sim: (st, d) => d.mouseOk,
-            hints: [{ text: '화면은 잘 나와요. 화면을 다루는 <b>마우스</b>는 어디에 이어져 있을까요?' },
-                    { text: '마우스 선이 빠져 있어요. 뒤에서 보기에서 <b>USB 구멍</b>에 꽂아요.', target: 'viewBack' }] },
-          { t: '자료와 메모장을 화면 <b>반씩</b> 나란히 놓기', desk: (os) => { const b = os.wins.browser, n = os.wins.note; return !!(b && n && !b.min && !n.min && !b.max && !n.max && b.snap && n.snap && b.snap !== n.snap); },
-            hints: [{ text: '창이 겹쳐서 자료를 보며 쓰기 힘들어요. 두 창을 나란히 놓을 수 없을까요?' },
-                    { text: '메모장에서 <b>Win + →</b>, 브라우저에서 <b>Win + ←</b>. 제목 표시줄을 화면 끝까지 끌어도 돼요.' }] },
-          { t: '제안 문장을 <b>복사</b>해 메모장에 <b>붙여넣기</b>', desk: (os) => !!os.wins.note && os.wins.note.text.includes('신호 시간을 30초로'),
-            hints: [{ text: '자료의 제안 문장을 그대로 옮겨야 해요. 한 글자씩 치지 않아도 되는 방법은?' },
-                    { text: '문장을 끌어서(또는 세 번 딸깍해) 고르고 <b>Ctrl + C</b>, 메모장을 누르고 <b>Ctrl + V</b>.' }] },
-          { t: '<b>Ctrl + S</b> 로 저장하기', desk: (os) => !!os.wins.note && os.wins.note.text.includes('신호 시간을 30초로') && !os.wins.note.dirty,
-            hints: [{ text: '메모장 제목 앞에 * 가 생겼어요. 무슨 뜻일까요?' }, { text: '메모장에서 <b>Ctrl + S</b>!' }] }
+          { t: '내 파일 두 개를 <b>USB</b>에 담기', desk: (os) => ['은채 자기소개서.hwp', '은채 증명사진.png'].every(n => os.fs.usb.includes(n)),
+            hints: [{ text: '글은 문서에 있어요. 인터넷에서 <b>받은</b> 사진은 어느 폴더에 있을까요?' },
+                    { text: '문서와 다운로드에서 은채 파일을 골라 <b>Ctrl + X</b> → USB에서 <b>Ctrl + V</b>. 끌어 놓아도 돼요.' }] },
+          { t: '폴더에 남은 내 파일 없애기', desk: (os) => ['desktop', 'docs', 'down', 'pics'].every(f => !os.fs[f].some(n => n.startsWith('은채'))),
+            hints: [{ text: '복사(C)하면 원래 자리에도 남아요. 폴더마다 다시 살펴봐요.' }, { text: '남아 있는 은채 파일을 오른쪽 클릭 → <b>삭제</b>해요.' }] },
+          { t: '<b>휴지통</b> 속 내 파일도 없애기', desk: (os) => !os.fs.trash.some(t => t.name.startsWith('은채')),
+            hints: [{ text: '지운 파일은 누구나 되살릴 수 있어요. 어디에 남아 있을까요?' },
+                    { text: '<b>휴지통</b>에서 은채 파일만 오른쪽 클릭 → <b>영구 삭제</b>. ‘비우기’는 다른 사람 파일까지 지워요!' }] },
+          { t: '다른 사람 파일은 제자리에 두기', desk: (os) => os.fs.docs.includes('2반 청소 당번.hwp') && os.fs.down.includes('도서관 안내.hwp'), quiet: true,
+            hints: [{ text: '다른 사람 파일이 자리를 옮겼어요. 어디로 갔는지 찾아봐요.' }, { text: '‘2반 청소 당번’은 <b>문서</b>, ‘도서관 안내’는 <b>다운로드</b>가 제자리예요.' }] }
         ],
-        learn: '마우스가 안 되면 먼저 <b>선</b>부터! 자료는 <b>Win + ← / →</b> 로 나란히 놓고,<br><b>Ctrl + C · V</b> 로 옮긴 뒤 <b>Ctrl + S</b> 로 저장해요.',
-        thanks: '마우스 고치고 보고서까지 끝! 시간 남았어요.'
-      },
-      {
-        id: 'rush-5', student: '시우', seat: 11, face: '🧒', faceBg: '#FFE3B8', then: 'caseMove',
-        call: '체험학습 사진을 USB에 다 옮겨 가야 하는데\n컴퓨터가 완전 먹통이에요!',
-        init: { monOn: false, cables: { keyboard: null } }, loose: ['keyboard'], good: { hdmi: 'gpu-hdmi', mouse: 'mb-usb1', pcpower: 'pc-power', monpower: 'tap2' }, time: 260,
-        win: (st, d) => d.screen === 'desktop' && d.keyboardOk,
-        idle: '“완전 먹통”이라도 하나씩 보면 달라요. 본체 불빛, 모니터 불빛, 키보드·마우스를 살펴봐요.',
-        steps: [
-          { t: '<b>모니터 전원</b> 켜기', sim: (st, d) => d.monitorOn,
-            hints: [{ text: '본체 불빛과 모니터 불빛을 견줘 봐요. 둘의 전원은 따로예요!' },
-                    { text: '모니터 불빛이 꺼져 있어요. 모니터 오른쪽 아래 <b>전원 버튼</b>!', target: 'monPower' }] },
-          { t: '빠진 <b>키보드 선</b>을 USB 구멍에 꽂기', sim: (st, d) => d.keyboardOk,
-            hints: [{ text: '사진을 한꺼번에 옮기려면 단축키를 쓸 텐데… 키보드는 잘 이어져 있나요?' },
-                    { text: '키보드 선이 빠져 있어요. 뒤에서 보기에서 <b>USB 구멍</b>에 꽂아요.', target: 'viewBack' }] },
-          { t: '사진 6장 <b>모두 고르기</b> (Ctrl + A 또는 끌어서)', desk: (os) => !!os.flags.all || os.fsel.size === 6,
-            hints: [{ text: '하나씩 옮기면 팔 빠져요. 사진을 한꺼번에 고르는 방법은?' },
-                    { text: '사진 폴더에서 <b>Ctrl + A</b>. 빈 곳부터 사진을 모두 덮게 끌어도 돼요.' }] },
-          { t: '<b>USB</b>로 옮기기 (잘라 내기 · 붙여넣기)', desk: (os) => ['체험학습1.png', '체험학습2.png', '체험학습3.png', '체험학습4.png', '체험학습5.png', '체험학습6.png'].every(n => os.fs.usb.includes(n)) && !os.fs.pics.length,
-            hints: [{ text: '복사(C)하면 사진 폴더에도 남아요. 옮기려면?' },
-                    { text: '<b>Ctrl + X</b> → 왼쪽 <b>💾 USB</b> 열기 → <b>Ctrl + V</b>. 고른 사진을 USB 로 끌어 놓아도 돼요.' }] }
-        ],
-        learn: '“먹통”도 하나씩! 모니터와 본체는 <b>전원이 따로</b>, 키보드는 <b>선</b>부터 확인.<br><b>Ctrl + A</b>(또는 끌어서) 모두 고르고 <b>Ctrl + X · V</b> 로 옮겨요.',
-        thanks: '화면, 키보드, 사진까지 한 번에! 고마워요.'
+        learn: '함께 쓰는 컴퓨터에서는 <b>USB로 옮기고, 휴지통까지</b> 확인해요.<br>복사는 원본이 남고, 삭제한 파일은 휴지통에서 되살릴 수 있어요.',
+        thanks: '휴지통에 상담 신청서가 남아 있을 줄은 몰랐어요. 큰일 날 뻔!'
       }
     ]
   };
@@ -726,29 +715,22 @@
     'net-5': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '아이콘이 ✈️ 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
     'net-6': [...LOOK3('<b>가족 휴대폰</b>도 안 되는지 봐요.'), GUESS('all', '가족도 안 돼요. <b>공유기나 바깥</b> 문제!'), { hot: 'router', say: '집 <b>공유기 전원</b>을 꺼요.' }, { wait: 3300, say: '조금 기다려요… (하나, 둘, 셋)' }, { hot: 'router', say: '다시 <b>켜요</b>.' }, { wait: 4600, say: '공유기가 켜지는 동안 기다려요…' }],
     'net-3': [CHK('others', '먼저 <b>옆 친구</b> 화면은 어떤지 봐요.'), CHK('net', '<b>내 컴퓨터</b> 연결도 봐요.'), GUESS('mine', '친구는 보이는데 나만 안 보여요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-reload', say: '아까 열어 둔 화면이라 그래요. <b>↻ 새로고침</b>(또는 F5)!' }, { wait: 900, say: '새 글이 보여요!' }],
-    // 종합 출동: 본체 쪽 → { phase: 'desk' } 로 화면 속에 들어가 → 화면 속 일
-    'rush-1': [B, { plug: ['hdmi', 'gpu-hdmi'], say: 'HDMI 선이 <b>메인보드</b>(위쪽)에 있어요. 아래쪽 <b>그래픽카드</b> 구멍으로 옮겨요.' }, F, { wait: 1400, say: '화면이 나왔어요! 이제 화면 속 일.' }, { phase: 'desk', say: '' },
-      { el: 'key-MetaLeft', say: '오류 창을 찍어요. <b>Win + Shift + S</b>.' }, { el: 'key-ShiftLeft', say: '<b>Shift</b> 도 켜고' }, { el: 'key-KeyS', say: '<b>S</b>! 화면이 어두워지면 찍을 준비 끝.' },
-      { el: 'snip-a', act: 'drag', to: 'snip-b', say: '오류 창을 덮도록 <b>끌어서</b> 찍어요.' }, { el: 'board-box', say: '게시판 글쓰기 칸을 누르고' },
-      { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> 로' }, { el: 'key-KeyV', say: '붙여넣기!' }, { el: 'board-send', say: '<b>올리기</b>!' }, { wait: 800, say: '' }],
-    'rush-2': [B, { hot: 'psu', say: '전원선 옆 <b>파워 스위치</b>가 O(꺼짐)예요. <b>I</b> 로 켜요.' }, F,
-      { hot: 'pcPower', say: '앞에서 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 3000, say: '켜지는 동안 잠깐 기다려요…' }, { phase: 'desk', say: '' },
-      { el: 'icon-trash', act: 'dbl', say: '바탕화면에 보고서가 없어요. 지운 파일은 <b>휴지통</b>에! 두 번 딸깍.' }, { el: 'file-모둠 보고서.hwp', act: 'right', say: '모둠 보고서를 <b>오른쪽 클릭</b>해요.' },
-      { el: 'menu-restore', say: '<b>복원</b>을 눌러요.' }, { el: 'btn-min-explorer', say: '파일 탐색기는 잠깐 내려 두고' }, { el: 'icon-모둠 보고서.hwp', act: 'dbl', say: '돌아온 <b>모둠 보고서</b>를 두 번 딸깍!' }, { wait: 800, say: '' }],
-    'rush-3': [B, { plug: ['lan', 'mb-lan'], say: '와이파이 문제가 아니에요. 빠진 <b>랜선</b>을 본체 랜선 구멍에 꽂아요.' }, F, { wait: 1000, say: '' }, OPEN,
-      { ui: '#os-reload', say: '열어 둔 화면은 그대로예요. <b>↻ 새로고침</b>(또는 F5)!' }, { wait: 1600, say: '학습지 글이 보여요!' }, { phase: 'desk', say: '' },
-      { el: 'tb-explorer', say: '받은 파일을 찾으러 <b>📁 파일 탐색기</b>를 열어요.' }, { el: 'side-down', say: '받은 파일은 <b>⬇️ 다운로드</b> 폴더로 가요.' },
-      { el: 'file-과학 학습지.hwp', act: 'dbl', say: '<b>과학 학습지</b>를 두 번 딸깍!' }, { wait: 600, say: '' }],
-    'rush-4': [B, { plug: ['mouse', 'mb-usb1'], say: '<b>마우스 선</b>이 빠져 있어요. USB 구멍에 꽂아요.' }, F, { wait: 1200, say: '이제 화면을 다룰 수 있어요.' }, { phase: 'desk', say: '' },
-      { el: 'key-MetaLeft', say: '맨 앞 메모장에서 <b>⊞ Win</b>…' }, { el: 'key-ArrowRight', say: '<b>→</b>! 오른쪽 반쪽.' },
-      { el: 'title-browser', say: '<b>브라우저</b>를 눌러 앞으로 가져와요.' }, { el: 'key-MetaLeft', say: '다시 <b>Win</b>…' }, { el: 'key-ArrowLeft', say: '<b>←</b>! 왼쪽 반쪽. 나란히 놓였어요.' },
-      { el: 'quote-first', act: 'drag', to: 'quote-last', say: '제안 문장을 처음부터 끝까지 <b>끌어서</b> 골라요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl</b>…' }, { el: 'key-KeyC', say: '<b>C</b>! 복사.' },
-      { el: 'title-note', say: '붙일 곳, <b>메모장</b>을 눌러요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl</b>…' }, { el: 'key-KeyV', say: '<b>V</b>! 붙여넣기.' },
-      { el: 'key-ControlLeft', say: '마지막으로 <b>Ctrl</b>…' }, { el: 'key-KeyS', say: '<b>S</b>! 저장해서 * 가 사라져요.' }, { wait: 800, say: '' }],
-    'rush-5': [{ hot: 'monPower', say: '모니터 불빛이 꺼져 있어요. <b>모니터 전원 버튼</b>!' }, B, { plug: ['keyboard', 'mb-usb2'], say: '<b>키보드 선</b>이 빠져 있어요. USB 구멍에 꽂아요.' }, F, { wait: 1200, say: '' }, { phase: 'desk', say: '' },
-      { el: 'key-ControlLeft', say: '사진 폴더에서 <b>Ctrl + A</b> — 모두 고르기.' }, { el: 'key-KeyA', say: '<b>A</b>! 다 파래졌어요.' },
-      { el: 'key-ControlLeft', say: '<b>Ctrl + X</b> — 잘라 내기.' }, { el: 'key-KeyX', say: '<b>X</b>!' },
-      { el: 'side-usb', say: '왼쪽에서 <b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>.' }, { el: 'key-KeyV', say: '<b>V</b>!' }, { wait: 800, say: '' }]
+    // 종합 출동: { phase: 'desk' } 는 본체 쪽 일을 마치고 화면 속으로 들어가는 자리
+    'case-mouse': [B, { plug: ['mouse', 'mb-usb3'], say: '선은 꽂혀 있어요. 그럼 <b>하나만 바꿔</b> 봐요. 같은 마우스를 <b>3번 구멍</b>에!' }, { wait: 900, say: '움직여요! 마우스는 멀쩡하고 <b>1번 구멍</b>이 고장이에요.' },
+      { ui: '[data-tag=port]', say: '실험 기록을 보고 <b>1번 구멍</b>에 고장 딱지를 붙여요. (마우스가 범인인 날도 있어요!)' }, { wait: 800, say: '' }],
+    'case-cable': [B, { plug: ['dp', 'gpu-dp'], say: 'HDMI 선이 벗겨졌어요. 대신 바닥의 <b>DP 선</b>을 그래픽카드 DP 구멍에 꽂아요.' }, F,
+      { hot: 'monInput', say: '모니터는 아직 HDMI 를 기다려요. <b>입력 단추</b>로 DP 를 골라요.' }, { wait: 900, say: '화면이 나왔어요!' }],
+    'case-version': [{ el: 'file-보고서 최종 수정.txt', act: 'dbl', say: '가장 늦게 저장한 파일부터 열어 봐요.' }, { wait: 1600, say: '뒷부분이 지워졌네요. 이건 안 돼요.' },
+      { el: 'side-down', say: '친구가 보내 준 파일은 <b>⬇️ 다운로드</b>에 있어요.' }, { el: 'file-보고서 (1).txt', act: 'dbl', say: '그다음으로 늦게 저장한 파일! 열어 봐요.' }, { wait: 1600, say: '네 명의 이름과 결과가 다 있어요. 이거예요!' },
+      { el: 'file-보고서 (1).txt', say: '파일을 고르고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + C</b>' }, { el: 'key-KeyC', say: '' }, { el: 'side-usb', say: '<b>📮 제출함</b>을 열어' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>!' }, { el: 'key-KeyV', say: '' }, { wait: 800, say: '' }],
+    'case-offline': [{ look: 'net', say: '랜선은 잘 이어져 있어요.' }, { look: 'others', say: '<b>옆 친구</b>도 안 돼요. 내 컴퓨터 문제가 아니에요!' }, { ui: '#t-tell', say: '내가 고칠 수 없으니 <b>선생님께 알려요</b>.' }, { wait: 900, say: '' }, { phase: 'desk', say: '' },
+      { el: 'key-ControlLeft', say: '제목 앞 * 는 아직 저장 안 됐다는 뜻. 먼저 <b>Ctrl + S</b>!' }, { el: 'key-KeyS', say: '' }, { el: 'tb-explorer', say: '이제 <b>📁 파일 탐색기</b>를 열어요.' },
+      { el: 'file-우리 동네 조사.txt', say: '보고서를 고르고, 컴퓨터에도 남게 <b>복사</b>해요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + C</b>' }, { el: 'key-KeyC', say: '' },
+      { el: 'side-usb', say: '<b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>!' }, { el: 'key-KeyV', say: '' }, { wait: 800, say: '' }],
+    'case-trace': [{ el: 'file-은채 자기소개서.hwp', say: '복사하면 원본이 남으니까 <b>잘라 내기</b>로 옮겨요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + X</b>' }, { el: 'key-KeyX', say: '' }, { el: 'side-usb', say: '<b>💾 USB</b> 에' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>' }, { el: 'key-KeyV', say: '' },
+      { el: 'side-down', say: '받은 사진은 <b>⬇️ 다운로드</b>에 있어요.' }, { el: 'file-은채 증명사진.png', act: 'drag', to: 'side-usb', say: '이번엔 <b>끌어서</b> USB로 옮겨 볼게요.' },
+      { el: 'side-trash', say: '끝일까요? <b>휴지통</b>도 봐야 해요.' }, { el: 'file-은채 상담 신청서.hwp', act: 'right', say: '전에 지운 신청서가 남아 있어요! <b>오른쪽 클릭</b>.' },
+      { el: 'menu-purge', say: '내 것만 <b>영구 삭제</b>. 비우기는 남의 파일까지 지워요.' }, { wait: 800, say: '' }]
   };
   // 복붙 연습실 시범: 지금 옮길 것(src-next)을 고르고 → 복사(또는 잘라 내기) → 빈칸(dst-next)을 두 번 딸깍 → 붙여넣기.
   // 글은 매번 바뀌어도 짚는 이름은 같다. talk: 방법이 과제마다 바뀌면 매번 말로 알려 준다. once: 한 번만 복사

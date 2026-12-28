@@ -43,7 +43,7 @@
   }
   // 세 번 딸깍으로 고르는 줄: 줄바꿈과 줄바꿈 사이
   function lineAt(s, i) { let a = i, b = i; while (a > 0 && s[a - 1] !== '\n') a--; while (b < s.length && s[b] !== '\n') b++; return [a, b]; }
-  const FOLDER = { desktop: ['🖥️', '바탕화면'], docs: ['📄', '문서'], down: ['⬇️', '다운로드'], pics: ['🖼️', '사진'], usb: ['💾', 'USB (E:)'], trash: ['🗑️', '휴지통'] };
+  const FOLDERS = { desktop: ['🖥️', '바탕화면'], docs: ['📄', '문서'], down: ['⬇️', '다운로드'], pics: ['🖼️', '사진'], usb: ['💾', 'USB (E:)'], trash: ['🗑️', '휴지통'] };
   const SIDE = ['desktop', 'docs', 'down', 'pics', 'usb'];
   const APP = { explorer: ['📁', '파일 탐색기'], browser: ['🧭', '브라우저'], note: ['📝', '메모장'], err: ['⚠️', '학습앱'] };
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -51,6 +51,7 @@
 
   /* 작은 운영체제 한 벌. spec.on(ev, arg, os) 로 출동이 일을 듣고, spec.done(os) 가 참이면 해결. */
   function makeOS(api, spec) {
+    const FOLDER = Object.assign({}, FOLDERS, spec.folders); // 사건에 따라 폴더 이름을 바꿔 쓴다 (예: USB 자리 → 제출함)
     const fs = Object.assign({ desktop: [], docs: [], down: [], pics: [], usb: [], trash: [] }, JSON.parse(JSON.stringify(spec.files || {})));
     const wins = {}, closed = {};
     let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null, boxDrag = null, clicks = null;
@@ -58,7 +59,7 @@
     const wh = WH - (spec.kb ? KBH : 0), rootH = H - (spec.kb ? KBH : 0);
     if (spec.kb) root.style.bottom = KBH + 'px';
     const os = { fs, wins, api, root, dlg: null, flags: {}, mods: { ctrl: false, alt: false, shift: false, win: false }, fsel: new Set(), clip: null, switcher: null, snip: null, toastMsg: null };
-    const on = (ev, arg) => { if (spec.on) spec.on(ev, arg, os); };
+    const on = (ev, arg) => spec.on ? spec.on(ev, arg, os) : undefined; // false 를 돌려주면 되돌릴 수 없는 일(비우기·영구 삭제)을 막는다
 
     const top = () => { for (let i = order.length - 1; i >= 0; i--) if (!wins[order[i]].min) return order[i]; return null; };
     os.top = top;
@@ -88,7 +89,7 @@
     }
     function taskbar(id) {
       const w = wins[id];
-      if (!w) { os.open(id, id === 'explorer' ? { folder: 'docs', x: 70, y: 30, w: 640, h: 380 } : {}); on('openApp', id); }
+      if (!w) { os.open(id, id === 'explorer' ? { folder: 'docs', x: 70, y: 30, w: 640, h: Math.min(380, wh - 38) } : {}); on('openApp', id); }
       else if (w.min) { w.min = false; focus(id); on('restore', id); }
       else if (top() === id) { w.min = true; on('min', id); }
       else { focus(id); on('front', id); }
@@ -180,7 +181,7 @@
         n.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
           tapTwice('icon-' + name, () => { sel = 'icon-' + name; root.querySelectorAll('.d-icon.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel'); },
-            () => { if (k === 'trash') { os.open('explorer', { folder: 'trash', x: 90, y: 30, w: 640, h: 380 }); on('folder', 'trash'); after(); } else { on('openFile', { name, folder: 'desktop' }); after(); } });
+            () => { if (k === 'trash') { os.open('explorer', { folder: 'trash', x: 90, y: 30, w: 640, h: Math.min(380, wh - 38) }); on('folder', 'trash'); after(); } else { on('openFile', { name, folder: 'desktop' }); after(); } });
         });
       });
       // 창 (뒤 → 앞)
@@ -335,7 +336,7 @@
       return `<div class="k-exp"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${f === s ? ' on' : ''}" data-k="side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}
           <div class="k-side-i${f === 'trash' ? ' on' : ''}" data-k="side-trash" data-f="trash">${FOLDER.trash[0]} ${FOLDER.trash[1]}</div></div>
         <div class="k-main"><div class="k-path">${FOLDER[f][0]} ${FOLDER[f][1]}${f === 'trash' && fs.trash.length ? '<b class="k-tbtn" data-k="trash-empty">휴지통 비우기</b>' : ''}</div>
-          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
+          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : spec.meta && spec.meta[x.name] ? `<em class="when">${spec.meta[x.name]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
     }
 
     function wire(el, w) {
@@ -392,7 +393,7 @@
       if (w.id !== 'explorer') return;
       el.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); w.folder = s.dataset.f; os.fsel.clear(); focus('explorer'); on('folder', w.folder); after(); }));
       const empty = el.querySelector('[data-k=trash-empty]');
-      if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); on('emptyTrash'); if (!os.stopped) { fs.trash = []; after(); } });
+      if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); if (on('emptyTrash') !== false && !os.stopped) { fs.trash = []; after(); } });
       const lst = el.querySelector('.k-list');
       if (lst && w.folder !== 'trash') lst.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || e.target.closest('.k-file')) return;
@@ -421,7 +422,7 @@
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
             if (k === 'restore') { const i = fs.trash.findIndex(t => t.name === name); const t = fs.trash.splice(i, 1)[0]; fs[t.from].push(t.name); on('restoreFile', t); after(); }
-            else if (k === 'purge') { on('purge', name); if (!os.stopped) { fs.trash = fs.trash.filter(t => t.name !== name); after(); } }
+            else if (k === 'purge') { if (on('purge', name) !== false && !os.stopped) { fs.trash = fs.trash.filter(t => t.name !== name); after(); } }
             else if (k === 'openf') { on('openFile', { name, folder: w.folder }); after(); }
             else if (k === 'del') { fs[w.folder] = fs[w.folder].filter(x => x !== name); fs.trash.push({ name, from: w.folder }); on('deleteFile', name); after(); }
             else api.tip('이번 출동에서는 그 메뉴가 필요 없어요.');
@@ -446,7 +447,7 @@
         let name = box.querySelector('input').value.trim() || '제목 없음';
         if (!/\.[a-z]+$/i.test(name)) name += '.txt';
         if (!fs[d.folder].includes(name)) fs[d.folder].push(name);
-        if (note) { note.file = name; note.saved = d.folder; }
+        if (note) { note.file = name; note.saved = d.folder; note.dirty = false; }
         os.dlg = null;
         on('saved', { folder: d.folder, name });
         after();
@@ -811,7 +812,7 @@
     hint: (os) => !os.wins.explorer || os.wins.explorer.min ? 'tb-explorer' : os.wins.explorer.folder !== 'down' ? 'side-down' : 'file-과학 학습지.hwp',
     on(ev, a, os) {
       if (ev === 'folder' && a === 'down') os.flags.downSeen = true;
-      if (ev === 'folder' && a !== 'down' && a !== 'trash') os.api.tip(`${FOLDER[a][1]} 폴더에는 없어요. 인터넷에서 받은 파일은 어디로 갈까요?`);
+      if (ev === 'folder' && a !== 'down' && a !== 'trash') os.api.tip(`${FOLDERS[a][1]} 폴더에는 없어요. 인터넷에서 받은 파일은 어디로 갈까요?`);
       if (ev === 'openFile') { if (a.name === '과학 학습지.hwp') os.flags.opened = true; else os.api.tip(`그건 ‘${a.name}’이에요. 과학 학습지를 찾아요.`); }
     }
   };
@@ -828,7 +829,7 @@
     hint: (os) => !os.dlg ? 'note-file' : os.dlg.folder !== 'docs' ? 'dlg-side-docs' : 'dlg-save',
     on(ev, a, os) {
       if (ev === 'dialog') os.flags.dialog = true;
-      if (ev === 'saved' && a.folder !== 'docs') os.api.wrong(`‘${FOLDER[a.folder][1]}’ 폴더에 저장됐어요! 저장 창 위쪽의 저장 위치를 먼저 봐요. 파일 → 다른 이름으로 저장으로 다시 해요.`);
+      if (ev === 'saved' && a.folder !== 'docs') os.api.wrong(`‘${FOLDERS[a.folder][1]}’ 폴더에 저장됐어요! 저장 창 위쪽의 저장 위치를 먼저 봐요. 파일 → 다른 이름으로 저장으로 다시 해요.`);
     }
   });
 
@@ -842,7 +843,7 @@
     on(ev, a, os) {
       if (ev === 'restoreFile') {
         if (a.name !== '수학 숙제.hwp') os.api.tip('그건 다른 파일이에요. 수학 숙제를 복원해요.');
-        else if (a.to && a.to !== 'desktop') os.api.tip(`수학 숙제가 ${FOLDER[a.to][1]}(으)로 갔어요. 원래 자리는 바탕화면! 거기로 끌어 놓아요.`);
+        else if (a.to && a.to !== 'desktop') os.api.tip(`수학 숙제가 ${FOLDERS[a.to][1]}(으)로 갔어요. 원래 자리는 바탕화면! 거기로 끌어 놓아요.`);
         else os.flags.back = true;
       }
       if (ev === 'emptyTrash' || (ev === 'purge' && a === '수학 숙제.hwp')) { os.stopped = true; os.api.fail('휴지통을 비워서 수학 숙제가 영영 사라졌어요… 휴지통 안 파일은 오른쪽 클릭 → 복원!'); }
@@ -940,10 +941,10 @@
       if (ev === 'boxSelect' && a.folder === 'pics' && a.names.length && a.names.length < PICS.length) os.api.tip(`${a.names.length}장만 골랐어요. 6장을 모두 덮게 더 넓게 끌어요.`);
       if (ev === 'pasteFiles' && !a.clip.cut) os.api.tip('복사본이 생겼어요. 사진 폴더에도 남아 있으니, 옮기려면 잘라 내기(Ctrl + X)를 써요.');
       if (ev === 'dragFiles') {
-        if (a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]}(으)로 옮겨졌어요. USB 로 끌어 놓아야 해요.`);
+        if (a.to !== 'usb') os.api.tip(`${FOLDERS[a.to][1]}(으)로 옮겨졌어요. USB 로 끌어 놓아야 해요.`);
         else if (a.names.length < PICS.length && os.fs.pics.length) os.api.tip(`${a.names.length}장만 옮겼어요. 모두 고른 다음(Ctrl + A 나 끌어서) 옮기면 한 번에 옮겨져요!`);
       }
-      if (ev === 'pasteFiles' && a.to !== 'usb') os.api.tip(`${FOLDER[a.to][1]} 폴더에 붙었어요! USB 폴더에 붙여야 해요.`);
+      if (ev === 'pasteFiles' && a.to !== 'usb') os.api.tip(`${FOLDERS[a.to][1]} 폴더에 붙었어요! USB 폴더에 붙여야 해요.`);
     }
   };
   D.kbMove = keyDrill(MOVE);
@@ -1035,69 +1036,124 @@
       if (ev === 'max') os.api.tip('Win + ↑ 는 화면 가득(최대화)! 반쪽은 ← 와 → 예요. Win + ↓ 로 되돌려요.');
     }
   });
-  /* ================= 종합 출동: 복합 사건의 화면 속 부분 =================
-     본체·선을 고친 뒤 이어지는 화면 속 일. 할 일 목록은 보여 주지 않는다 (사건 수첩은 출동 쪽에서 그린다).
-     어디까지 했는지는 os.flags 로 남기고, 출동 데이터(missions.js)의 steps 가 그것을 읽는다. */
-  const CASE_GOAL = () => '<div class="tr-sub">할 일 목록은 없어요. 친구의 말과 🧩 사건 수첩을 보고 스스로 찾아요.</div>';
-  const caseOf = (spec, more) => Object.assign({}, spec, { goal: CASE_GOAL }, more || {});
+  /* ================= 종합 출동의 화면 속 사건 =================
+     앞 구역에서 한 일을 다시 시키지 않는다. 배운 규칙으로 처음 보는 문제를 푼다.
+     푸는 순서는 정하지 않고, 마지막 상태(done)로만 본다: 끌기·단축키·메뉴 어느 길이든 된다. */
+  const CASE_GOAL = () => '<div class="tr-sub">정해진 순서는 없어요. 🎯 처럼 되기만 하면 돼요.<br>끌기, 오른쪽 클릭, 단축키… 배운 것 중에서 골라 써요.</div>';
+  const inFolder = (os, f) => os.wins.explorer && !os.wins.explorer.min && os.wins.explorer.folder === f;
+  // 파일 하나를 from 에서 to 로 옮기거나 복사하는 다음 손짓 (힌트가 짚는다)
+  function nextMove(os, name, from, to, key) {
+    if (!os.wins.explorer || os.wins.explorer.min) return 'tb-explorer';
+    if (os.top() !== 'explorer') return 'title-explorer';
+    if (os.clip && os.clip.type === 'files' && os.clip.names.includes(name)) return inFolder(os, to) ? need(os, ['ctrl'], 'KeyV') : 'side-' + to;
+    if (!inFolder(os, from)) return 'side-' + from;
+    return os.fsel.has(name) ? need(os, ['ctrl'], key) : 'file-' + name;
+  }
 
-  // 사건 1: 오류 화면을 찍어 게시판에 올리기 (화면 캡처 + 붙여넣기)
-  D.caseSnip = keyDrill(caseOf(SNIP, { okMsg: '오류 화면이 선생님께 전달됐어요!' }));
-
-  // 사건 2: 휴지통에 간 모둠 보고서를 되살려 열기
-  D.caseTrash = deskDrill({
-    files: { desktop: ['시간표.png'], trash: [{ name: '옛날 그림.png', from: 'pics' }, { name: '모둠 보고서.hwp', from: 'desktop' }] },
+  // 사건 3: ‘최종’ 파일이 네 개. 이름은 믿을 수 없고, 가장 늦은 파일은 내용이 지워져 있다
+  const VER = {
+    '보고서 최종.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n결과: (아직 안 씀)',
+    '보고서 진짜최종.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진\n조사 방법: 설문지 60장\n결과: 가장 큰 까닭은 “양이 많아서”였다.',
+    '보고서 (1).txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n결과: 가장 큰 까닭은 “양이 많아서”였다.',
+    '보고서 최종 수정.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방'
+  };
+  const VER_NO = {
+    '보고서 최종.txt': '‘결과’가 비어 있네? 돌려보낼게.',
+    '보고서 진짜최종.txt': '모둠원이 세 명뿐이네? 네 명이라고 들었는데. 돌려보낼게.',
+    '보고서 최종 수정.txt': '뒷부분이 지워져 있네? 돌려보낼게.'
+  };
+  D.caseVersion = keyDrill({
+    folders: { usb: ['📮', '제출함'] },
+    files: { desktop: ['보고서 최종.txt'], docs: ['보고서 진짜최종.txt', '보고서 최종 수정.txt'], down: ['보고서 (1).txt'] },
+    meta: { '보고서 최종.txt': '월 10:20 저장', '보고서 진짜최종.txt': '화 13:05 저장', '보고서 (1).txt': '화 16:30 저장', '보고서 최종 수정.txt': '수 09:40 저장' },
+    setup(os) { os.flags.seen = new Set(); os.open('explorer', { folder: 'docs', x: 6, y: 6, w: 440, h: 326 }); },
     goal: CASE_GOAL,
-    done: (os) => os.flags.opened,
-    okMsg: '모둠 보고서가 돌아왔어요!',
-    hint: (os) => !os.fs.desktop.includes('모둠 보고서.hwp')
-      ? (!os.wins.explorer || os.wins.explorer.folder !== 'trash' ? 'icon-trash' : 'file-모둠 보고서.hwp')
-      : (os.wins.explorer && !os.wins.explorer.min ? 'btn-min-explorer' : 'icon-모둠 보고서.hwp'),
+    done: (os) => os.fs.usb.includes('보고서 (1).txt'),
+    okMsg: '선생님: “다 들어 있네. 잘 받았어!”',
+    hint: (os) => os.flags.seen.has('보고서 (1).txt') ? nextMove(os, '보고서 (1).txt', 'down', 'usb', 'KeyC') : !os.wins.explorer || os.wins.explorer.min ? 'tb-explorer' : inFolder(os, 'down') ? 'file-보고서 (1).txt' : 'side-down',
     on(ev, a, os) {
-      if (ev === 'restoreFile') {
-        if (a.name !== '모둠 보고서.hwp') os.api.tip('그건 다른 파일이에요. 모둠 보고서를 찾아요.');
-        else if (a.to && a.to !== 'desktop') os.api.tip(`보고서가 ${FOLDER[a.to][1]}(으)로 갔어요. 원래 자리는 바탕화면이에요.`);
-        else os.flags.back = true;
+      if (ev === 'openFile' && VER[a.name]) {
+        os.flags.seen.add(a.name);
+        os.open('note', NOTE(a.name, VER[a.name], { x: 452, y: 6, w: 382, h: 326, dense: true }));
       }
-      if (ev === 'openFile') { if (a.name === '모둠 보고서.hwp') os.flags.opened = true; else os.api.tip(`그건 ‘${a.name}’이에요. 모둠 보고서를 찾아요.`); }
-      if (ev === 'emptyTrash' || (ev === 'purge' && a === '모둠 보고서.hwp')) { os.stopped = true; os.api.fail('휴지통을 비워서 모둠 보고서가 영영 사라졌어요… 휴지통 안 파일은 오른쪽 클릭 → 복원!'); }
+      // 제출함에 넣으면 선생님이 바로 확인하고, 조건에 안 맞으면 원래 자리로 돌려보낸다
+      const got = ev === 'pasteFiles' && a.to === 'usb' ? [a.clip.names, a.clip.from] : ev === 'dragFiles' && a.to === 'usb' ? [a.names, a.from] : null;
+      if (!got) return;
+      const [names, from] = got, back = names.filter(n => names.length > 1 || VER_NO[n]);
+      if (!back.length) return;
+      os.fs.usb = os.fs.usb.filter(n => !back.includes(n));
+      back.forEach(n => { if (!os.fs[from].includes(n)) os.fs[from].push(n); });
+      os.api.wrong('선생님: “' + (names.length > 1 ? '한 모둠에 파일은 하나만 받아요. 돌려보낼게.' : VER_NO[names[0]]) + '”');
     }
   });
 
-  // 사건 3: 받은 학습지 찾아 열기 (다운로드 폴더)
-  D.caseDown = deskDrill(caseOf(DOWN, { okMsg: '학습지가 열렸어요!' }));
-
-  // 사건 5: 사진 6장을 한꺼번에 USB로 (모두 고르기 + 잘라 내기·붙여넣기 또는 끌어 놓기)
-  D.caseMove = keyDrill(caseOf(MOVE, { okMsg: '사진 6장이 한꺼번에 USB로 옮겨졌어요!' }));
-
-  // 사건 4: 자료를 보며 쓰기 — 창 나누기 + 복사·붙여넣기 + 저장
-  const CASE_QUOTE = '“신호 시간을 30초로 늘리면 모두 안전하게 건널 수 있다.”';
-  D.caseResearch = keyDrill({
+  // 사건 4: 인터넷 없이 보고서 전하기. 저장 안 한 글은 파일에 없고, 원본도 남겨야 한다
+  const LOCAL = '우리 동네 조사.txt';
+  D.caseOffline = keyDrill({
+    files: { docs: [LOCAL, '수학 오답 노트.hwp'], usb: ['지난 발표.hwp'] },
     setup(os) {
-      os.open('browser', { title: '조사 자료', url: 'data.hana.kr/road', page: REPORT_PAGE, quote: CASE_QUOTE, x: 60, y: 14, w: 520, h: 300 });
-      os.open('note', NOTE('조사 보고서.txt', '조사 보고서\n제안: ', { x: 300, y: 44, w: 460, h: 270 }));
+      os.open('note', NOTE(LOCAL, '우리 동네 조사\n1. 버스 정류장이 학교에서 멀다.\n2. 횡단보도 신호가 짧다.\n3. (방금 씀) 신호를 10초 늘리자고 제안한다.', { x: 300, y: 10, w: 480, h: 250, dirty: true }));
     },
     goal: CASE_GOAL,
-    done: (os) => splitOK(os) && os.wins.note.text.includes(CASE_QUOTE) && !os.wins.note.dirty,
-    okMsg: '자료를 보며 쓰고, 저장까지 끝!',
+    done: (os) => !!os.flags.docs && !!os.flags.fresh && os.fs.usb.includes(LOCAL) && os.fs.docs.includes(LOCAL),
+    okMsg: '방금 쓴 글까지 USB에 쏙!',
     hint(os) {
-      const b = os.wins.browser, n = os.wins.note;
-      if (!splitOK(os)) {
-        if (!n.snap) return os.top() === 'note' ? need(os, ['win'], 'ArrowRight') : 'title-note';
-        return os.top() === 'browser' ? need(os, ['win'], n.snap === 'R' ? 'ArrowLeft' : 'ArrowRight') : 'title-browser';
-      }
-      if (!n.text.includes(CASE_QUOTE)) {
-        if (!(os.clip && os.clip.text === CASE_QUOTE)) return os.fullSel(b, 'quote') && os.top() === 'browser' ? need(os, ['ctrl'], 'KeyC') : ['quote-first', 'quote-last'];
-        return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyV');
-      }
-      return os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
+      if (!os.flags.docs) return !os.wins.note || os.wins.note.min ? 'tb-note' : os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
+      if (!os.fs.docs.includes(LOCAL)) return nextMove(os, LOCAL, 'usb', 'docs', 'KeyC');
+      return nextMove(os, LOCAL, 'docs', 'usb', 'KeyC');
     },
     on(ev, a, os) {
-      if (ev === 'copy' && a.clip.text !== CASE_QUOTE && a.clip.type === 'text') os.api.tip('문장 일부만 복사됐어요. 문장 위를 빠르게 세 번 딸깍하거나, 처음 “ 부터 끝 ” 까지 끌어서 고른 뒤 다시 Ctrl + C!');
-      if (ev === 'paste' && !os.wins.note.text.includes(CASE_QUOTE)) os.api.tip('일부만 붙었어요. Ctrl + Z 로 되돌리고, 문장 전체를 다시 복사해요.');
-      if (ev === 'snap' && a.side) { const o = os.wins[a.id === 'note' ? 'browser' : 'note']; if (o && o.snap === a.side) os.api.tip('두 창이 같은 쪽이에요. 다른 창을 앞으로 가져와 반대쪽으로!'); }
+      const f = os.flags;
+      if (ev === 'saved' && a.name === LOCAL) {
+        if (a.folder === 'docs') { f.docs = true; if (!os.fs.docs.includes(LOCAL)) os.fs.docs.push(LOCAL); /* 저장하면 원래 자리에 다시 생긴다 */ if (os.fs.usb.includes(LOCAL) && !f.fresh) os.api.tip('저장했어요! 그런데 USB에 든 건 저장하기 전 글이에요. 새 파일로 다시 넣어요.'); }
+        if (a.folder === 'usb') { f.fresh = true; if (!f.docs) os.api.tip('USB에는 새 글이 저장됐어요. 이 컴퓨터의 문서 폴더에는 아직 예전 글이에요.'); }
+      }
+      const put = (ev === 'pasteFiles' && a.to === 'usb' && a.clip.names.includes(LOCAL)) || (ev === 'dragFiles' && a.to === 'usb' && a.names.includes(LOCAL));
+      if (put) {
+        f.fresh = !!f.docs;
+        if (!f.docs) os.api.tip('USB에 넣었어요. 그런데 메모장 제목 앞의 * 는 무슨 뜻이었죠? 방금 쓴 글도 들어갔을까요?');
+        else if (!os.fs.docs.includes(LOCAL)) os.api.tip('파일이 USB로 옮겨 가서 이 컴퓨터에는 없어졌어요. 양쪽에 다 있으려면?');
+      }
+      if (ev === 'purge' && a === LOCAL) { os.api.wrong('영구 삭제하면 되살릴 수 없어요! 휴지통에서 복원해요.'); return false; }
+      if (ev === 'emptyTrash' && os.fs.trash.some(t => t.name === LOCAL)) { os.api.wrong('휴지통에 보고서가 있어요! 비우기 전에 복원해요.'); return false; }
     }
   });
+
+  // 사건 5: 함께 쓰는 컴퓨터에 내 것 남기지 않기. 복사는 원본이, 삭제는 휴지통이 남는다
+  const MINE = (n) => n.startsWith('은채');
+  const TAKE = ['은채 자기소개서.hwp', '은채 증명사진.png'];
+  const OTHERS = [['docs', '2반 청소 당번.hwp'], ['down', '도서관 안내.hwp']], OTRASH = '3반 발표 자료.hwp';
+  const PCF = ['desktop', 'docs', 'down', 'pics'];
+  D.caseTrace = keyDrill({
+    files: { docs: [TAKE[0], '2반 청소 당번.hwp'], down: [TAKE[1], '도서관 안내.hwp'], trash: [{ name: '은채 상담 신청서.hwp', from: 'docs' }, { name: OTRASH, from: 'desktop' }] },
+    setup(os) { os.open('explorer', { folder: 'docs', x: 130, y: 8, w: 640, h: 318 }); },
+    goal: CASE_GOAL,
+    done: (os) => TAKE.every(n => os.fs.usb.includes(n)) && !PCF.some(f => os.fs[f].some(MINE)) && !os.fs.trash.some(t => MINE(t.name))
+      && OTHERS.every(([f, n]) => os.fs[f].includes(n)) && (os.fs.trash.some(t => t.name === OTRASH) || os.fs.desktop.includes(OTRASH)),
+    okMsg: '내 것은 챙기고, 흔적은 깨끗이!',
+    hint(os) {
+      const lost = os.fs.trash.find(t => OTHERS.some(o => o[1] === t.name)); if (lost) return inFolder(os, 'trash') ? 'file-' + lost.name : 'side-trash';
+      const trashed = os.fs.trash.find(t => TAKE.includes(t.name) && !os.fs.usb.includes(t.name)); if (trashed) return inFolder(os, 'trash') ? 'file-' + trashed.name : 'side-trash';
+      const n = TAKE.find(x => !os.fs.usb.includes(x)); if (n) return nextMove(os, n, PCF.find(f => os.fs[f].includes(n)) || 'docs', 'usb', 'KeyX');
+      if (!os.wins.explorer || os.wins.explorer.min) return 'tb-explorer';
+      const f = PCF.find(x => os.fs[x].some(MINE)); if (f) return inFolder(os, f) ? 'file-' + os.fs[f].find(MINE) : 'side-' + f;
+      const t = os.fs.trash.find(x => MINE(x.name)); return !t ? null : inFolder(os, 'trash') ? 'file-' + t.name : 'side-trash';
+    },
+    on(ev, a, os) {
+      const safe = (n) => !TAKE.includes(n) || os.fs.usb.includes(n);
+      if (ev === 'emptyTrash') {
+        if (os.fs.trash.some(t => !MINE(t.name))) { os.api.wrong('잠깐! 휴지통에는 다른 사람 파일도 있어요. 몽땅 비우면 그것까지 영영 사라져요.'); return false; }
+        if (os.fs.trash.some(t => !safe(t.name))) { os.api.wrong('잠깐! 아직 USB에 안 담은 내 파일이 휴지통에 있어요.'); return false; }
+      }
+      if (ev === 'purge') {
+        if (!MINE(a)) { os.api.wrong('그건 다른 사람 파일이에요. 되살릴 수 없게 지우면 안 돼요!'); return false; }
+        if (!safe(a)) { os.api.wrong('아직 USB에 없는 파일이에요. 영구 삭제하면 되살릴 수 없어요!'); return false; }
+      }
+      if ((ev === 'deleteFile' && !MINE(a)) || (ev === 'dragFiles' && a.names.some(n => !MINE(n)))) os.api.tip('그건 다른 사람 파일이에요. 원래 자리에 돌려놓아요.');
+      if (ev === 'pasteFiles' && a.to === 'usb' && a.clip.names.some(n => !MINE(n))) os.api.tip(a.clip.cut ? '다른 사람 파일까지 옮겼어요. 원래 자리에 돌려놓아요.' : '다른 사람 파일은 가져가지 않아요.');
+    }
+  });
+
   /* ================= 복붙 연습실 (clip-1 ~ clip-7) =================
      할 때마다 글이 바뀐다. make() 가 { src, note, items } 를 만든다.
      note.text 의 {1} {2}… 자리가 빈칸(____)이고, items[i].want 를 옮겨 그 줄을 채우면 된다.
