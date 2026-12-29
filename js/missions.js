@@ -587,20 +587,23 @@
         thanks: '선이 망가졌는데도 화면이 나오다니! 발표하고 올게요.'
       },
       {
-        id: 'case-version', drill: 'caseVersion', desk: true, skill: '증거로 고르기', student: '윤아', seat: 9, face: '👧', faceBg: '#DCEBFA',
-        call: '보고서를 내야 하는데 ‘최종’ 파일이 여러 개예요!\n저는 하람, 도윤, 서진이랑 한 모둠이에요.',
-        aim: '<b>모둠원 네 명</b>의 이름과 <b>결과</b>가 다 있는 파일 <b>하나만</b> 📮 제출함에 넣기',
-        time: 260, idle: '파일 이름만 믿어도 될까요? 두 번 딸깍하면 <b>안에 든 글</b>을 볼 수 있어요.',
+        id: 'case-version', drill: 'caseVersion', desk: true, skill: '내 방법으로 완성하기', student: '윤아', seat: 9, face: '👧', faceBg: '#DCEBFA',
+        call: '모둠 보고서를 내야 하는데 ‘최종’만 여러 개예요!\n저는 하람, 도윤, 서진이랑 한 모둠이에요.',
+        aim: '<b>모둠원 네 명</b>의 이름과 <b>조사 결과</b>가 다 든 보고서 <b>하나</b>를 📮 제출함에 넣기. 찾아도, 고쳐 써도 좋아요!',
+        time: 360, idle: '파일마다 무엇이 들어 있고 무엇이 빠졌을까요? 두 번 딸깍하면 <b>안에 든 글</b>을 볼 수 있어요.',
         steps: [
-          { t: '이름 말고 <b>내용</b>을 열어 견주기', desk: (os) => os.flags.seen.size >= 2,
-            hints: [{ text: '‘진짜최종’이라고 써 있으면 진짜 최종일까요? 파일 속을 열어 견줘 봐요.' },
-                    { text: '파일을 <b>두 번 딸깍</b>하면 옆에 글이 보여요. 모둠원 이름과 결과를 확인해요.' }] },
-          { t: '조건에 맞는 파일을 <b>제출함</b>에 넣기', desk: (os) => os.fs.usb.length > 0,
-            hints: [{ text: '문서 폴더에 맞는 것이 없다면, 친구가 보내 준 파일은 어느 폴더에 있을까요?' },
-                    { text: '<b>⬇️ 다운로드</b>의 ‘보고서 (1)’을 열어 확인하고, 왼쪽 <b>📮 제출함</b>으로 끌어 놓거나 복사해 붙여요.' }] }
+          { t: '파일을 열어 <b>빠진 것</b> 알아보기', desk: (os) => os.flags.seen.size >= 2 || window.TRAIN.CASE.ready(os),
+            hints: [{ text: '‘진짜최종’이라고 써 있으면 다 들어 있을까요? 파일 속을 열어 견줘 봐요.' },
+                    { text: '파일을 <b>두 번 딸깍</b>하면 메모장에 열려요. 모둠원 이름과 결과를 확인해요.' }] },
+          { t: '다 갖춘 보고서 <b>마련하기</b>', desk: (os) => window.TRAIN.CASE.ready(os),
+            hints: [{ text: '빠진 것을 채울 방법은 여러 가지예요. 직접 쓸까요, 다른 파일에서 가져올까요, 더 찾아볼까요?' },
+                    { text: '메모장에 빠진 글을 <b>써넣고 Ctrl + S</b>, 또는 다른 파일의 글을 <b>복사해 붙이고</b> 저장, 또는 <b>다른 폴더</b>의 파일도 열어 봐요.' }] },
+          { t: '<b>제출함</b>에 넣기', desk: (os) => os.fs.usb.length > 0,
+            hints: [{ text: '다 갖춘 보고서가 생겼어요. 어디로 보내야 하죠?' },
+                    { text: '그 파일을 왼쪽 <b>📮 제출함</b>으로 끌어 놓거나, 복사해서 붙여 넣어요.' }] }
         ],
-        learn: '파일 이름의 ‘최종’은 믿을 수 없어요. <b>저장한 시각</b>을 보고, <b>열어서</b> 확인해요.<br>가장 늦게 저장한 파일도 실수로 지워졌을 수 있어요!',
-        thanks: '가장 새 파일인 줄 알고 낼 뻔했어요. 열어 보길 잘했다!'
+        learn: '파일 이름의 ‘최종’은 믿을 수 없어요. <b>열어서</b> 무엇이 빠졌는지 확인해요.<br>다 갖춘 파일을 찾아도, 빠진 것을 써넣어도, 다른 파일에서 복사해 붙여도 좋아요. 고친 뒤에는 꼭 <b>저장</b>!',
+        thanks: '이름만 보고 냈으면 큰일 날 뻔했어요. 이제 제 이름도 들어 있어요!'
       },
       {
         id: 'case-offline', skill: '안 되면 돌아가기', student: '지후', seat: 12, face: '🧑', faceBg: '#E6F5EE', then: 'caseOffline',
@@ -615,14 +618,14 @@
           { t: '모두 안 되는 것을 확인하고 <b>선생님께 알리기</b>', sim: (st) => !!st.net && st.net.told,
             hints: [{ text: '랜선은 멀쩡해요. <b>옆 친구</b> 컴퓨터는 어떤가요? 내가 고칠 수 있는 문제일까요?' },
                     { text: '옆 친구에게 마우스를 올려 살펴본 뒤, 아래의 <b>선생님께 알리기</b>를 눌러요.', target: 'tell' }] },
-          { t: '방금 쓴 글까지 <b>저장</b>하기', desk: (os) => !!os.flags.docs,
+          { t: '방금 쓴 글까지 <b>저장</b>하기', desk: (os) => window.TRAIN.CASE.saved(os),
             hints: [{ text: '메모장 제목 앞에 <b>*</b> 가 있어요. 지금 파일을 복사하면 방금 쓴 글도 따라갈까요?' },
-                    { text: '메모장에서 <b>Ctrl + S</b> 로 먼저 저장해요.' }] },
-          { t: '새 글이 든 파일을 <b>USB</b>에도, 컴퓨터에도 두기', desk: (os) => !!os.flags.docs && !!os.flags.fresh && os.fs.usb.includes('우리 동네 조사.txt') && os.fs.docs.includes('우리 동네 조사.txt'),
+                    { text: '메모장에서 <b>Ctrl + S</b> 로 저장해요. <b>파일 → 다른 이름으로 저장</b>에서 USB를 골라도 돼요.' }] },
+          { t: '새 글이 든 파일을 <b>USB</b>에도, 컴퓨터에도 두기', desk: (os) => window.TRAIN.CASE.both(os),
             hints: [{ text: '양쪽에 다 있어야 해요. 옮기기와 복사하기 중 어느 쪽일까요?' },
                     { text: '문서 폴더에서 ‘우리 동네 조사’를 누르고 <b>Ctrl + C</b> → <b>💾 USB</b> 를 열고 <b>Ctrl + V</b>.' }] }
         ],
-        learn: '모두 안 되는 인터넷은 내가 못 고쳐요. 알리고 나서 <b>인터넷 없이 되는 방법</b>을 찾아요.<br>저장 안 한 글은 파일에 없어요. <b>저장 먼저, 복사는 그다음!</b>',
+        learn: '모두 안 되는 인터넷은 내가 못 고쳐요. 알리고 나서 <b>인터넷 없이 되는 방법</b>을 찾아요.<br>저장 안 한 글은 파일에 없어요. <b>저장한 뒤 복사</b>하거나, <b>다른 이름으로 저장</b>에서 USB를 골라요.',
         thanks: '인터넷이 없어도 낼 수 있구나! 방금 쓴 것도 다 들어갔어요.'
       },
       {
@@ -720,9 +723,10 @@
       { ui: '[data-tag=port]', say: '실험 기록을 보고 <b>1번 구멍</b>에 고장 딱지를 붙여요. (마우스가 범인인 날도 있어요!)' }, { wait: 800, say: '' }],
     'case-cable': [B, { plug: ['dp', 'gpu-dp'], say: 'HDMI 선이 벗겨졌어요. 대신 바닥의 <b>DP 선</b>을 그래픽카드 DP 구멍에 꽂아요.' }, F,
       { hot: 'monInput', say: '모니터는 아직 HDMI 를 기다려요. <b>입력 단추</b>로 DP 를 골라요.' }, { wait: 900, say: '화면이 나왔어요!' }],
-    'case-version': [{ el: 'file-보고서 최종 수정.txt', act: 'dbl', say: '가장 늦게 저장한 파일부터 열어 봐요.' }, { wait: 1600, say: '뒷부분이 지워졌네요. 이건 안 돼요.' },
-      { el: 'side-down', say: '친구가 보내 준 파일은 <b>⬇️ 다운로드</b>에 있어요.' }, { el: 'file-보고서 (1).txt', act: 'dbl', say: '그다음으로 늦게 저장한 파일! 열어 봐요.' }, { wait: 1600, say: '네 명의 이름과 결과가 다 있어요. 이거예요!' },
-      { el: 'file-보고서 (1).txt', say: '파일을 고르고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + C</b>' }, { el: 'key-KeyC', say: '' }, { el: 'side-usb', say: '<b>📮 제출함</b>을 열어' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>!' }, { el: 'key-KeyV', say: '' }, { wait: 800, say: '' }],
+    'case-version': [{ el: 'file-보고서 진짜최종.txt', act: 'dbl', say: '이름은 ‘진짜최종’인데… 열어서 확인해요.' }, { wait: 1400, say: '결과는 있는데 <b>윤아</b> 이름이 없네요.' },
+      { el: 'side-desktop', say: '<b>바탕화면</b>의 파일도 볼까요?' }, { el: 'file-보고서 최종.txt', act: 'dbl', say: '이것도 열어 봐요.' }, { wait: 1200, say: '네 명은 다 있고 <b>결과</b>만 비었어요. 채우면 되겠네요!' },
+      { el: 'note-ta', act: 'write', text: '가장 큰 까닭은 양이 많아서였다.', say: '아까 본 결과를 <b>직접 써넣어요</b>. 복사해 붙여도 돼요.' }, { el: 'key-ControlLeft', say: '고쳤으면 저장! <b>Ctrl + S</b>' }, { el: 'key-KeyS', say: '' },
+      { el: 'file-보고서 최종.txt', act: 'drag', to: 'side-usb', say: '<b>📮 제출함</b>으로 끌어 놓으면 끝! 다 갖춘 파일을 찾아서 내는 방법도 있어요.' }, { wait: 800, say: '' }],
     'case-offline': [{ look: 'net', say: '랜선은 잘 이어져 있어요.' }, { look: 'others', say: '<b>옆 친구</b>도 안 돼요. 내 컴퓨터 문제가 아니에요!' }, { ui: '#t-tell', say: '내가 고칠 수 없으니 <b>선생님께 알려요</b>.' }, { wait: 900, say: '' }, { phase: 'desk', say: '' },
       { el: 'key-ControlLeft', say: '제목 앞 * 는 아직 저장 안 됐다는 뜻. 먼저 <b>Ctrl + S</b>!' }, { el: 'key-KeyS', say: '' }, { el: 'tb-explorer', say: '이제 <b>📁 파일 탐색기</b>를 열어요.' },
       { el: 'file-우리 동네 조사.txt', say: '보고서를 고르고, 컴퓨터에도 남게 <b>복사</b>해요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + C</b>' }, { el: 'key-KeyC', say: '' },

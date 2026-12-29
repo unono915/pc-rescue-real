@@ -272,6 +272,10 @@
           for (let k = 0; k < n; k++) { const e2 = q() || e; fire(e2, 'pointerdown', cx, cy); fire(e2, 'pointerup', cx, cy); }
           for (let k = 1; k < n; k++) { await wait(90); await tap(); }
         }
+        else if (s.act === 'write') { // 글 상자의 커서 자리에 한 글자씩 쓴다
+          fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); await wait(50);
+          for (const ch of s.text) { const t = q(); if (!t || M !== mine) return; t.setRangeText(ch, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); await wait(70); }
+        }
         else if (s.act === 'drag') {
           const st = $('#stage').getBoundingClientRect(), sc = st.height / 800, h = $('#m-hand'), p0 = stageXY(e);
           const tg = s.to && document.querySelector(`#drill-screen [data-k="${s.to}"]`), tb = tg && tg.getBoundingClientRect();

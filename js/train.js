@@ -143,7 +143,7 @@
     sc.addEventListener('wheel', () => { if (cur) flashMouse('W'); }, { passive: true });
     window.addEventListener('keydown', (e) => {
       if (!cur || !$('#scr-mission').classList.contains('on')) return;
-      const inInput = e.target && e.target.tagName === 'INPUT';
+      const inInput = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
       // 눌린 버튼이 Space·Enter 로 다시 눌리거나 화면이 움직이지 않게
       if (!inInput && ['Space', 'Enter', 'NumpadEnter', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       kbFlash(e.code);

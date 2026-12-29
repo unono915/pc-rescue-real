@@ -61,6 +61,76 @@
     const os = { fs, wins, api, root, dlg: null, flags: {}, mods: { ctrl: false, alt: false, shift: false, win: false }, fsel: new Set(), clip: null, switcher: null, snip: null, toastMsg: null };
     const on = (ev, arg) => spec.on ? spec.on(ev, arg, os) : undefined; // false 를 돌려주면 되돌릴 수 없는 일(비우기·영구 삭제)을 막는다
 
+    /* 글을 고칠 수 있는 메모장 (spec.edit). spec.texts = { '폴더/이름': 저장된 글 }
+       파일마다 저장된 글이 따로 있어, 옮기고 복사하고 지우면 글도 함께 간다. 저장 안 한 글은 메모장 탭에만 있다. */
+    const texts = os.texts = Object.assign({}, spec.texts), DOC = ['file', 'saved', 'text', 'undo', 'dirty', 'sel', 'caret', 'scroll'];
+    const tabsOf = () => { const w = wins.note || closed.note; if (!w || !w.tabs) return []; DOC.forEach(k => { w.tabs[w.tab][k] = w[k]; }); return w.tabs; };
+    os.docs = tabsOf;
+    function showTab(i) { const w = wins.note; w.tab = i; DOC.forEach(k => { w[k] = w.tabs[i][k]; }); w.text = w.text || ''; w.shown = null; }
+    function newTab(o) { const w = wins.note; if (w.tabs) tabsOf(); else w.tabs = []; w.tabs.push(Object.assign({ text: '' }, o)); showTab(w.tabs.length - 1); }
+    os.openDoc = (folder, name) => {
+      const disk = texts[folder + '/' + name] || '';
+      if (!wins.note) os.open('note', closed.note ? {} : spec.noteAt); else { wins.note.min = false; focus('note'); }
+      const i = tabsOf().findIndex(t => t.file === name && t.saved === folder);
+      if (i < 0) newTab({ file: name, saved: folder, text: disk });
+      else { const t = wins.note.tabs[i]; if (!t.dirty && t.text !== disk) Object.assign(t, { text: disk, sel: null, caret: null, undo: [] }); showTab(i); }
+    };
+    // 파일이 자리를 옮길 때 글도 따라간다. 열어 둔 탭은 옮겨 간 파일을 계속 가리킨다
+    const tkey = (f, n, was) => f === 'trash' ? `trash/${was}/${n}` : `${f}/${n}`;
+    function carry(n, from, to, copy, was) {
+      if (!spec.edit) return;
+      const a = tkey(from, n, was), t = texts[a] != null ? texts[a] : Object.keys(texts).filter(k => k.startsWith('trash/') && k.endsWith('/' + n)).map(k => texts[k])[0];
+      texts[tkey(to, n, from)] = t || '';
+      if (copy) return;
+      delete texts[a];
+      if (from !== 'trash' && to !== 'trash') { tabsOf().forEach(d => { if (d.file === n && d.saved === from) d.saved = to; }); const w = wins.note || closed.note; if (w && w.tabs) w.saved = w.tabs[w.tab].saved; }
+    }
+    os.moveFile = (n, from, to) => { fs[from] = fs[from].filter(x => x !== n); if (!fs[to].includes(n)) fs[to].push(n); carry(n, from, to); };
+    // 저장: 지금 글을 파일에 적는다 (그사이 파일이 옮겨지거나 지워졌으면 그 자리에 다시 생긴다)
+    function keep(w) {
+      if (!spec.edit) return;
+      if (!fs[w.saved].includes(w.file)) fs[w.saved].push(w.file);
+      texts[w.saved + '/' + w.file] = w.text;
+      const cur = tabsOf()[w.tab]; w.tabs = w.tabs.filter(t => t === cur || t.file !== w.file || t.saved !== w.saved); w.tab = w.tabs.indexOf(cur); // 같은 파일을 덮어썼으면 옛 탭은 닫는다
+    }
+    const area = () => root.querySelector('.k-ta');
+    // 진짜 글 상자(textarea)의 커서와 고른 곳을 게임 단축키가 쓰는 꼴로 옮겨 둔다
+    function readArea() {
+      const ta = area(), w = wins.note; if (!ta || !w || document.activeElement !== ta) return;
+      const a = ta.selectionStart, b = ta.selectionEnd;
+      w.sel = a === b ? null : { key: 'note', a, b }; w.caret = { key: 'note', i: b };
+    }
+    function wireArea(el, w) {
+      const ta = el.querySelector('.k-ta');
+      ta.value = w.text || '';
+      const c = w.caret ? w.caret.i : ta.value.length, r = w.sel ? range(w.sel) : [c, c];
+      ta.setSelectionRange(r[0], r[1]);
+      const grab = () => { if (ta.isConnected && top() === 'note' && !os.dlg && !os.switcher) ta.focus({ preventScroll: true }); };
+      grab(); setTimeout(grab, 0); // 누르기가 끝나며 초점이 빠져나가므로 한 번 더
+      let at = 0;
+      ta.addEventListener('input', () => {
+        const now = performance.now();
+        if (now - at > 700) (w.undo = w.undo || []).push(w.text || ''); // 잇달아 쓴 글은 한 번에 되돌린다
+        at = now;
+        w.text = ta.value; w.dirty = true; readArea(); api.touch();
+        // 한글 조합이 끊기지 않게 화면을 다시 그리지 않고 * 표시만 바꾼다
+        el.querySelector('.d-win-title span').textContent = `📝 *${w.file || '제목 없음'} - 메모장`;
+        const tb = el.querySelector('.k-tab.on'); if (tb) tb.textContent = tabName(w, true);
+      });
+      ta.addEventListener('keyup', readArea); ta.addEventListener('select', readArea);
+      ta.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        if (top() !== 'note') { focus('note'); el.style.zIndex = 40; on('front', 'note'); }
+        window.addEventListener('pointerup', () => setTimeout(() => { if (!ta.isConnected) return; readArea(); if (el.style.zIndex === '40') after(); }, 0), { once: true });
+      });
+      ta.addEventListener('contextmenu', (e) => { e.preventDefault(); readArea(); const [x, y] = localXY(e); editMenu(x, y); });
+      el.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); readArea(); tabsOf(); showTab(+t.dataset.tab); focus('note'); after(); }));
+    }
+    const tabName = (t, dirty) => (dirty ? '*' : '') + (t.file || '제목 없음').replace(/\.txt$/, '');
+    function runMenu(mm, act) { mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (ev.button !== 0) return; closeMenu(); act(it.dataset.m); after(); })); }
+    const KEYS = { undo: 'Ctrl+Z', cut: 'Ctrl+X', copy: 'Ctrl+C', paste: 'Ctrl+V', all: 'Ctrl+A' };
+    function editMenu(x, y) { focus('note'); runMenu(openMenu(x, y, [['undo', '실행 취소'], ['-'], ['cut', '잘라 내기'], ['copy', '복사'], ['paste', '붙여넣기'], ['-'], ['all', '모두 선택']]), k => shortcut(KEYS[k])); }
+
     const top = () => { for (let i = order.length - 1; i >= 0; i--) if (!wins[order[i]].min) return order[i]; return null; };
     os.top = top;
     const scale = () => api.screen.getBoundingClientRect().width / 868;
@@ -170,6 +240,7 @@
 
     function render() {
       closeMenu();
+      if (spec.edit && wins.note && !wins.note.tabs) newTab({}); // 빈 메모장을 켜면 새 글
       root.innerHTML = '';
       // 바탕화면 아이콘: 휴지통 + 바탕화면 파일
       const icons = [['trash', '휴지통']].concat(fs.desktop.map(n => ['f', n]));
@@ -200,7 +271,8 @@
           <span class="d-win-btns"><b data-w="min" data-k="btn-min-${id}" title="최소화">—</b><b data-w="max" data-k="btn-max-${id}" title="${w.max ? '이전 크기로' : '최대화'}">${w.max ? '❐' : '▢'}</b><b data-w="close" class="x" data-k="btn-close-${id}" title="닫기">✕</b></span></div>
           <div class="k-body">${body(w)}</div>`;
         el.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0 || e.target.closest('[data-w]')) return;
+          if (e.button !== 0 || e.target.closest('[data-w], .k-ta')) return;
+          if (spec.edit && !el.isConnected) return; // 방금 파일이 열려 메모장이 앞에 왔다. 탐색기를 다시 앞으로 가져오지 않는다
           let ch = false;
           if (w.sel && !e.target.closest('.k-sel')) { w.sel = null; ch = true; }
           if (top() !== id) { focus(id); on('front', id); ch = true; }
@@ -213,8 +285,9 @@
         });
         el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button === 0) winAct(id, b.dataset.w); }));
         wire(el, w);
+        if (id === 'note' && spec.edit) wireArea(el, w);
         // 글이 창보다 길면 굴려(스크롤) 본다. 다시 그려도 보던 자리를 지키고, 글이 바뀌면 커서가 보이게 따라간다
-        const nt = id === 'note' && !w.min && el.querySelector('.k-text');
+        const nt = id === 'note' && !w.min && el.querySelector('.k-text, .k-ta');
         if (nt) {
           nt.scrollTop = w.scroll || 0;
           const c = nt.querySelector('.k-caret');
@@ -279,11 +352,11 @@
       if (!d.drop) { api.touch(); return; }
       const { names, from } = d, to = d.drop;
       if (from === 'trash') {
-        names.forEach(n => { const i = fs.trash.findIndex(t => t.name === n); if (i < 0) return; const t = fs.trash.splice(i, 1)[0]; if (!fs[to].includes(n)) fs[to].push(n); on('restoreFile', Object.assign({}, t, { to, drag: true })); });
+        names.forEach(n => { const i = fs.trash.findIndex(t => t.name === n); if (i < 0) return; const t = fs.trash.splice(i, 1)[0]; if (!fs[to].includes(n)) fs[to].push(n); carry(n, 'trash', to, false, t.from); on('restoreFile', Object.assign({}, t, { to, drag: true })); });
       } else if (to === 'trash') {
-        names.forEach(n => { fs[from] = fs[from].filter(x => x !== n); fs.trash.push({ name: n, from }); on('deleteFile', n); });
+        names.forEach(n => { fs[from] = fs[from].filter(x => x !== n); fs.trash.push({ name: n, from }); carry(n, from, 'trash'); on('deleteFile', n); });
       } else {
-        names.forEach(n => { fs[from] = fs[from].filter(x => x !== n); if (!fs[to].includes(n)) fs[to].push(n); });
+        names.forEach(n => { os.moveFile(n, from, to); });
         on('dragFiles', { names, from, to });
       }
       if (os.stopped) return;
@@ -322,6 +395,8 @@
 
     function body(w) {
       if (w.id === 'note') {
+        if (spec.edit) return `<div class="k-tabs">${tabsOf().map((t, i) => `<span class="k-tab${i === w.tab ? ' on' : ''}" data-tab="${i}" data-k="tab-${esc(t.file || '새 글')}" title="${esc(t.file || '제목 없음')}">${esc(tabName(t, t.dirty))}</span>`).join('')}</div>
+          <div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit" data-k="note-edit">편집</span></div><textarea class="k-ta" data-k="note-ta" spellcheck="false" autocomplete="off" aria-label="메모장 글"></textarea>`;
         return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit">편집</span><span data-mb="view">보기</span></div>${selBlock(w, 'note', w.text, 'k-text')}`;
       }
       if (w.id === 'browser') {
@@ -336,7 +411,7 @@
       return `<div class="k-exp"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${f === s ? ' on' : ''}" data-k="side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}
           <div class="k-side-i${f === 'trash' ? ' on' : ''}" data-k="side-trash" data-f="trash">${FOLDER.trash[0]} ${FOLDER.trash[1]}</div></div>
         <div class="k-main"><div class="k-path">${FOLDER[f][0]} ${FOLDER[f][1]}${f === 'trash' && fs.trash.length ? '<b class="k-tbtn" data-k="trash-empty">휴지통 비우기</b>' : ''}</div>
-          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : spec.meta && spec.meta[x.name] ? `<em class="when">${spec.meta[x.name]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
+          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
     }
 
     function wire(el, w) {
@@ -376,6 +451,10 @@
         el.querySelectorAll('[data-mb]').forEach(m => m.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
           e.stopPropagation();
+          if (spec.edit) {
+            e.preventDefault(); readArea(); // 글 상자에서 고른 곳을 잃지 않게
+            if (m.dataset.mb === 'edit') { const r = m.getBoundingClientRect(), [x, y] = localXY({ clientX: r.left, clientY: r.bottom }); editMenu(x, y); return; }
+          }
           if (spec.kb && m.dataset.mb === 'edit') { api.tip('이번엔 메뉴 대신 단축키로 해 봐요! 아래 화면 키보드를 써도 돼요.'); return; }
           if (m.dataset.mb !== 'file') { api.tip('저장은 ‘파일’ 메뉴에 있어요.'); return; }
           const r = m.getBoundingClientRect(), [x, y] = localXY({ clientX: r.left, clientY: r.bottom });
@@ -383,7 +462,10 @@
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
-            if (k === 'save' && w.file) { w.dirty = false; on('saved', { folder: w.saved, name: w.file }); after(); }
+            if (spec.edit && k === 'new') { newTab({}); after(); }
+            else if (spec.edit && k === 'quit') winAct('note', 'close');
+            else if (spec.edit && k === 'openf') api.tip('파일 탐색기에서 파일을 두 번 딸깍하면 열려요.');
+            else if (k === 'save' && w.file) { w.dirty = false; keep(w); on('saved', { folder: w.saved, name: w.file }); after(); }
             else if (k === 'save' || k === 'saveas') { os.dlg = { folder: spec.saveDefault || 'docs', name: w.file || spec.saveName || '제목 없음.txt' }; on('dialog'); after(); }
             else api.tip('그 메뉴가 아니에요. ‘저장’이나 ‘다른 이름으로 저장’을 찾아봐요.');
           }));
@@ -392,6 +474,10 @@
       }
       if (w.id !== 'explorer') return;
       el.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); w.folder = s.dataset.f; os.fsel.clear(); focus('explorer'); on('folder', w.folder); after(); }));
+      if (spec.edit) el.querySelector('.k-list').addEventListener('contextmenu', (e) => { // 빈 곳에서 오른쪽 클릭 → 붙여넣기
+        if (e.target.closest('.k-file') || w.folder === 'trash') return;
+        e.preventDefault(); focus('explorer'); const [x, y] = localXY(e); runMenu(openMenu(x, y, [['paste', '붙여넣기']]), () => shortcut('Ctrl+V'));
+      });
       const empty = el.querySelector('[data-k=trash-empty]');
       if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); if (on('emptyTrash') !== false && !os.stopped) { fs.trash = []; after(); } });
       const lst = el.querySelector('.k-list');
@@ -407,7 +493,7 @@
           if (e.button !== 0) return;
           // 여러 개 고른 파일 중 하나를 잡으면, 고른 것 전부를 함께 끈다
           const keep = !inTrash && os.fsel.has(name) && os.fsel.size > 1;
-          tapTwice('file-' + name, () => { if (keep) return; os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel'); },
+          tapTwice('file-' + name, () => { if (keep) return; os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel'); api.refreshHint(); },
             () => { if (inTrash) api.tip('휴지통 안의 파일은 바로 열 수 없어요. 오른쪽 클릭하거나, 밖으로 끌어 놓아요.'); else { on('openFile', { name, folder: w.folder }); after(); } });
           const names = keep ? [...os.fsel].filter(x => fs[w.folder].includes(x)) : [name];
           fileDrag = { name, names, keep, from: w.folder, sx: e.clientX, sy: e.clientY, moved: false, ghost: null, drop: null, dropEl: null };
@@ -417,14 +503,15 @@
           e.preventDefault();
           os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel');
           const [x, y] = localXY(e);
-          const mm = openMenu(x, y, inTrash ? [['restore', '복원'], ['-'], ['purge', '영구 삭제']] : [['openf', '열기'], ['-'], ['del', '삭제'], ['rename', '이름 바꾸기']]);
+          const mm = openMenu(x, y, inTrash ? [['restore', '복원'], ['-'], ['purge', '영구 삭제']] : [['openf', '열기'], ...(spec.edit ? [['cut', '잘라 내기'], ['copy', '복사']] : []), ['-'], ['del', '삭제'], ['rename', '이름 바꾸기']]);
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
-            if (k === 'restore') { const i = fs.trash.findIndex(t => t.name === name); const t = fs.trash.splice(i, 1)[0]; fs[t.from].push(t.name); on('restoreFile', t); after(); }
+            if (k === 'restore') { const i = fs.trash.findIndex(t => t.name === name); const t = fs.trash.splice(i, 1)[0]; if (!spec.edit || !fs[t.from].includes(t.name)) fs[t.from].push(t.name); carry(name, 'trash', t.from, false, t.from); on('restoreFile', t); after(); }
             else if (k === 'purge') { if (on('purge', name) !== false && !os.stopped) { fs.trash = fs.trash.filter(t => t.name !== name); after(); } }
             else if (k === 'openf') { on('openFile', { name, folder: w.folder }); after(); }
-            else if (k === 'del') { fs[w.folder] = fs[w.folder].filter(x => x !== name); fs.trash.push({ name, from: w.folder }); on('deleteFile', name); after(); }
+            else if (k === 'del') { fs[w.folder] = fs[w.folder].filter(x => x !== name); fs.trash.push({ name, from: w.folder }); carry(name, w.folder, 'trash'); on('deleteFile', name); after(); }
+            else if (k === 'cut' || k === 'copy') { focus('explorer'); shortcut(KEYS[k]); after(); }
             else api.tip('이번 출동에서는 그 메뉴가 필요 없어요.');
           }));
           api.touch();
@@ -434,7 +521,7 @@
 
     function drawDialog() {
       const d = os.dlg, note = wins.note;
-      const box = div('k-dlg', `<div class="d-win-title"><span>💾 다른 이름으로 저장</span></div>
+      const box = div('k-dlg' + (spec.kb ? ' kb' : ''), `<div class="d-win-title"><span>💾 다른 이름으로 저장</span></div>
         <div class="k-dlg-body"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${d.folder === s ? ' on' : ''}" data-k="dlg-side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}</div>
           <div class="k-main"><div class="k-where">저장 위치: <b>${FOLDER[d.folder][0]} ${FOLDER[d.folder][1]}</b></div>
             <div class="k-list small">${fs[d.folder].length ? fs[d.folder].map(n => `<div class="k-file dim">${ficon(n)}<span>${esc(n)}</span></div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div>
@@ -447,7 +534,7 @@
         let name = box.querySelector('input').value.trim() || '제목 없음';
         if (!/\.[a-z]+$/i.test(name)) name += '.txt';
         if (!fs[d.folder].includes(name)) fs[d.folder].push(name);
-        if (note) { note.file = name; note.saved = d.folder; note.dirty = false; }
+        if (note) { note.file = name; note.saved = d.folder; note.dirty = false; keep(note); }
         os.dlg = null;
         on('saved', { folder: d.folder, name });
         after();
@@ -529,7 +616,7 @@
           if (t !== 'explorer') { api.tip('파일은 파일 탐색기의 폴더 안에 붙여 넣어요.'); return; }
           if (w.folder === c.from) { api.tip('같은 폴더예요. 옮겨 갈 폴더를 먼저 열어요.'); return; }
           if (w.folder === 'trash') { api.tip('휴지통에는 붙여 넣지 않아요.'); return; }
-          c.names.forEach(n => { if (!fs[w.folder].includes(n)) fs[w.folder].push(n); });
+          c.names.forEach(n => { if (!fs[w.folder].includes(n)) fs[w.folder].push(n); carry(n, c.from, w.folder, !c.cut); });
           if (c.cut) { fs[c.from] = fs[c.from].filter(n => !c.names.includes(n)); os.clip = null; }
           os.fsel = new Set(c.names);
           on('pasteFiles', { to: w.folder, clip: c });
@@ -552,7 +639,7 @@
         else { api.tip('여기서는 모두 고를 게 없어요.'); return; }
       } else if (name === 'Ctrl+S') {
         if (t !== 'note') { api.tip('저장할 글이 있는 창(메모장)을 먼저 눌러요.'); return; }
-        if (w.file && w.saved) { w.dirty = false; toast('💾 저장했어요!'); on('saved', { folder: w.saved, name: w.file, key: true }); }
+        if (w.file && w.saved) { w.dirty = false; keep(w); toast('💾 저장했어요!'); on('saved', { folder: w.saved, name: w.file, key: true }); }
         else { os.dlg = { folder: spec.saveDefault || 'docs', name: spec.saveName || '제목 없음.txt' }; on('dialog'); }
       } else if (name === 'Win+D') {
         const vis = order.filter(id => !wins[id].min);
@@ -580,6 +667,8 @@
           else { const c = Math.min((w.text || '').length, w.caret && w.caret.key === 'note' ? w.caret.i : (w.text || '').length); if (name === 'Backspace' && c > 0) { w.sel = { key: 'note', a: c - 1, b: c }; noteReplace(w, ''); } else return; }
           on('delete', 'text');
         }
+      } else if (spec.edit && t === 'note' && /^[A-Z]$/.test(name)) {
+        api.tip('글자는 진짜 키보드로 바로 써요. 글 속을 누르면 커서가 깜빡여요.');
       } else if (/^[A-Z]$/.test(name) || name === 'Tab') {
         api.tip(`${name} 키만 누르면 단축키가 아니에요. Ctrl(또는 Alt·Win)을 먼저 누른 채로 눌러요.`);
         on('plainKey', name);
@@ -680,11 +769,19 @@
       realOS = os;
       Object.keys(kb).forEach(c => {
         kb[c].dataset.k = 'key-' + c;
-        kb[c].addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); kb[c].classList.add('press'); setTimeout(() => kb[c].classList.remove('press'), 200); press(c, null); });
+        kb[c].addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); if (spec.edit) readArea(); kb[c].classList.add('press'); setTimeout(() => kb[c].classList.remove('press'), 200); press(c, null); });
       });
       api.onKey((e) => {
         if (e.repeat || (e.target && e.target.tagName === 'INPUT')) return;
         const code = e.code || (/^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : ['Tab', 'Escape', 'Backspace', 'Delete'].includes(e.key) ? e.key : '');
+        if (spec.edit && top() === 'note' && !os.dlg && !MOD[code] && code !== 'Escape') {
+          // 글쓰기: 그냥 누른 글자·지우기·방향키는 글 상자가 받고, Ctrl 조합만 게임 단축키로 넘긴다
+          const ta = area();
+          if (e.isComposing && !e.ctrlKey) return;
+          if (code === 'Tab') { e.preventDefault(); return; }
+          if (!(e.ctrlKey || e.altKey || e.metaKey || os.mods.ctrl || os.mods.alt || os.mods.win)) { if (ta && document.activeElement !== ta) ta.focus({ preventScroll: true }); return; }
+          readArea();
+        }
         if (code) press(code, e);
       });
     }
@@ -1044,78 +1141,106 @@
   // 파일 하나를 from 에서 to 로 옮기거나 복사하는 다음 손짓 (힌트가 짚는다)
   function nextMove(os, name, from, to, key) {
     if (!os.wins.explorer || os.wins.explorer.min) return 'tb-explorer';
-    if (os.top() !== 'explorer') return 'title-explorer';
-    if (os.clip && os.clip.type === 'files' && os.clip.names.includes(name)) return inFolder(os, to) ? need(os, ['ctrl'], 'KeyV') : 'side-' + to;
+    if (os.top() !== 'explorer') return 'tb-explorer'; // 제목 줄은 다른 창에 가려질 수 있다
+    if (os.clip && os.clip.type === 'files' && os.clip.from === from && os.clip.names.includes(name)) return inFolder(os, to) ? need(os, ['ctrl'], 'KeyV') : 'side-' + to;
     if (!inFolder(os, from)) return 'side-' + from;
     return os.fsel.has(name) ? need(os, ['ctrl'], key) : 'file-' + name;
   }
 
-  // 사건 3: ‘최종’ 파일이 네 개. 이름은 믿을 수 없고, 가장 늦은 파일은 내용이 지워져 있다
+  const CASE = T.CASE = {}; // 사건 수첩(missions.js 의 steps)이 묻는 것
+
+  // 사건 3: 완성된 보고서 하나 내기. 파일 이름도, 어떻게 만들었는지도 묻지 않고 저장된 글만 본다.
+  // 다 갖춘 파일 찾기 · 빠진 것 써넣기 · 다른 파일에서 복사해 붙이기 · 새로 쓰기 모두 된다
+  const VT = '제목: 급식을 남기는 까닭\n', VR = '결과: 가장 큰 까닭은 “양이 많아서”였다.';
   const VER = {
-    '보고서 최종.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n결과: (아직 안 씀)',
-    '보고서 진짜최종.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진\n조사 방법: 설문지 60장\n결과: 가장 큰 까닭은 “양이 많아서”였다.',
-    '보고서 (1).txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n결과: 가장 큰 까닭은 “양이 많아서”였다.',
-    '보고서 최종 수정.txt': '제목: 우리 학교 급식 남기는 까닭\n모둠원: 하람, 도윤, 서진, 윤아\n조사 방'
+    'desktop/보고서 최종.txt': VT + '모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n결과: ',
+    'docs/보고서 진짜최종.txt': VT + '모둠원: 하람, 도윤, 서진\n조사 방법: 설문지 60장\n' + VR,
+    'docs/보고서 최종 수정.txt': VT + '모둠원: 하람, 도윤, 서진, 윤아\n조사 방',
+    'down/보고서 (1).txt': VT + '모둠원: 하람, 도윤, 서진, 윤아\n조사 방법: 설문지 60장\n' + VR
   };
-  const VER_NO = {
-    '보고서 최종.txt': '‘결과’가 비어 있네? 돌려보낼게.',
-    '보고서 진짜최종.txt': '모둠원이 세 명뿐이네? 네 명이라고 들었는데. 돌려보낼게.',
-    '보고서 최종 수정.txt': '뒷부분이 지워져 있네? 돌려보낼게.'
-  };
+  const VDIR = ['desktop', 'docs', 'down', 'pics'];
+  // 빠진 것을 말로 돌려준다 (다 있으면 빈 줄). 띄어쓰기와 순서는 보지 않는다
+  function verMiss(text) {
+    const t = String(text || '').normalize('NFC').replace(/[\s“”"'‘’]/g, ''), who = ['하람', '도윤', '서진', '윤아'].filter(n => !t.includes(n));
+    return [who.length ? '모둠원 ' + who.join(', ') : '', /양이?(너무|아주)?많/.test(t) ? '' : '조사 결과(가장 큰 까닭)'].filter(Boolean).join(', 그리고 ');
+  }
+  // 열어 보거나 고쳐서, 다 갖춘 줄 알 수 있게 된 파일
+  const verReady = (os) => { for (const f of VDIR) for (const n of os.fs[f]) if (os.flags.seen.has(n) && !verMiss(os.texts[f + '/' + n])) return [f, n]; return null; };
+  CASE.ready = (os) => !!verReady(os) || os.fs.usb.length > 0;
   D.caseVersion = keyDrill({
+    edit: true, texts: VER, noteAt: { x: 438, y: 6, w: 394, h: 326 }, saveName: '우리 모둠 보고서.txt',
     folders: { usb: ['📮', '제출함'] },
     files: { desktop: ['보고서 최종.txt'], docs: ['보고서 진짜최종.txt', '보고서 최종 수정.txt'], down: ['보고서 (1).txt'] },
-    meta: { '보고서 최종.txt': '월 10:20 저장', '보고서 진짜최종.txt': '화 13:05 저장', '보고서 (1).txt': '화 16:30 저장', '보고서 최종 수정.txt': '수 09:40 저장' },
-    setup(os) { os.flags.seen = new Set(); os.open('explorer', { folder: 'docs', x: 6, y: 6, w: 440, h: 326 }); },
-    goal: CASE_GOAL,
-    done: (os) => os.fs.usb.includes('보고서 (1).txt'),
+    setup(os) { os.flags.seen = new Set(); os.open('explorer', { folder: 'docs', x: 6, y: 6, w: 428, h: 326 }); },
+    goal: () => '<div class="tr-sub">방법은 자유! 🎯 처럼 되기만 하면 돼요.<br>메모장에는 진짜 키보드로 <b>글을 쓸 수도</b> 있어요.</div>',
+    done: (os) => os.fs.usb.some(n => !verMiss(os.texts['usb/' + n])),
     okMsg: '선생님: “다 들어 있네. 잘 받았어!”',
-    hint: (os) => os.flags.seen.has('보고서 (1).txt') ? nextMove(os, '보고서 (1).txt', 'down', 'usb', 'KeyC') : !os.wins.explorer || os.wins.explorer.min ? 'tb-explorer' : inFolder(os, 'down') ? 'file-보고서 (1).txt' : 'side-down',
+    hint(os) {
+      const r = verReady(os), n = os.wins.note, seen = os.flags.seen;
+      if (r) return nextMove(os, r[1], r[0], 'usb', 'KeyC');
+      const d = os.docs().findIndex(t => t.dirty && !verMiss(t.text));
+      if (d >= 0) return !n || n.min ? 'tb-note' : n.tab !== d ? 'tab-' + (n.tabs[d].file || '새 글') : os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
+      if (n && !n.min && seen.size >= 2) return ['note-ta', 'side-down', 'side-desktop'];
+      if (!os.wins.explorer || os.wins.explorer.min) return 'tb-explorer';
+      const here = os.fs[os.wins.explorer.folder].find(x => !seen.has(x)); if (here) return 'file-' + here;
+      const f = VDIR.find(x => os.fs[x].some(y => !seen.has(y))); return f ? 'side-' + f : 'note-ta';
+    },
     on(ev, a, os) {
-      if (ev === 'openFile' && VER[a.name]) {
-        os.flags.seen.add(a.name);
-        os.open('note', NOTE(a.name, VER[a.name], { x: 452, y: 6, w: 382, h: 326, dense: true }));
-      }
-      // 제출함에 넣으면 선생님이 바로 확인하고, 조건에 안 맞으면 원래 자리로 돌려보낸다
-      const got = ev === 'pasteFiles' && a.to === 'usb' ? [a.clip.names, a.clip.from] : ev === 'dragFiles' && a.to === 'usb' ? [a.names, a.from] : null;
+      if (ev === 'openFile') { os.flags.seen.add(a.name); os.openDoc(a.folder, a.name); }
+      if (ev === 'saved') os.flags.seen.add(a.name);
+      if (ev === 'purge' || ev === 'emptyTrash') { os.api.wrong('보고서를 영영 지우면 되살릴 수 없어요! 그냥 두어도 괜찮아요.'); return false; }
+      // 제출함에 넣거나 저장하면 선생님이 바로 확인하고, 빠진 것이 있으면 돌려보낸다
+      const got = ev === 'pasteFiles' && a.to === 'usb' ? [a.clip.names, a.clip.from, !a.clip.cut] : ev === 'dragFiles' && a.to === 'usb' ? [a.names, a.from]
+        : ev === 'restoreFile' && (a.to || a.from) === 'usb' ? [[a.name], 'docs'] : ev === 'saved' && a.folder === 'usb' ? [[a.name], 'docs', false, true] : null;
       if (!got) return;
-      const [names, from] = got, back = names.filter(n => names.length > 1 || VER_NO[n]);
-      if (!back.length) return;
-      os.fs.usb = os.fs.usb.filter(n => !back.includes(n));
-      back.forEach(n => { if (!os.fs[from].includes(n)) os.fs[from].push(n); });
-      os.api.wrong('선생님: “' + (names.length > 1 ? '한 모둠에 파일은 하나만 받아요. 돌려보낼게.' : VER_NO[names[0]]) + '”');
+      const [names, from, copied, fresh] = got, miss = verMiss(os.texts['usb/' + names[0]]);
+      if (names.length === 1 && !miss) return;
+      const tabs = os.docs(), dirty = names.length === 1 && tabs.some(t => t.dirty && t.file === names[0] && !verMiss(t.text));
+      names.forEach(n => {
+        if (copied) { os.fs.usb = os.fs.usb.filter(x => x !== n); delete os.texts['usb/' + n]; return; }
+        if (fresh && os.fs.docs.includes(n)) { // 문서에 같은 이름이 있으면 덮어쓰지 않게 이름에 번호를 붙인다
+          let i = 2, m; do m = n.replace(/(\.\w+)$/, ` (${i++})$1`); while (os.fs.docs.includes(m));
+          os.fs.usb = os.fs.usb.map(x => x === n ? m : x); os.texts['usb/' + m] = os.texts['usb/' + n]; delete os.texts['usb/' + n];
+          tabs.forEach(t => { if (t.file === n && t.saved === 'usb') t.file = m; }); os.wins.note.file = m; os.flags.seen.add(m); n = m;
+        }
+        os.moveFile(n, 'usb', from);
+      });
+      os.api.wrong('선생님: “' + (names.length > 1 ? '한 모둠에 파일은 하나만 받아요. 돌려보낼게.”' : dirty ? '아직 다 안 들어 있는데?” 메모장 제목 앞에 * 가 있어요. 저장 안 한 글은 파일에 없어요.' : '빠진 게 있네: ' + miss + '. 돌려보낼게.”' + (fresh ? ' 문서 폴더에 두었어요.' : '')));
     }
   });
 
-  // 사건 4: 인터넷 없이 보고서 전하기. 저장 안 한 글은 파일에 없고, 원본도 남겨야 한다
-  const LOCAL = '우리 동네 조사.txt';
+  // 사건 4: 인터넷 없이 보고서 전하기. 저장 안 한 글은 파일에 없고, 이 컴퓨터에도 보고서가 남아야 한다.
+  // USB에 든 글로만 본다: 저장하고 복사하기 · 다른 이름으로 USB에 바로 저장하기 · 옮긴 뒤 되가져오기 모두 된다 (파일 이름도 묻지 않는다)
+  const LOCAL = '우리 동네 조사.txt', OLD = '우리 동네 조사\n1. 버스 정류장이 학교에서 멀다.\n2. 횡단보도 신호가 짧다.';
+  const flat = (t) => String(t || '').normalize('NFC').replace(/\s/g, '');
+  const isNew = (t) => flat(t).includes('10초');
+  const findNew = (os, dirs) => { for (const f of dirs) for (const n of os.fs[f]) if (isNew(os.texts[f + '/' + n])) return [f, n]; return null; };
+  const onPC = (os) => VDIR.some(f => os.fs[f].some(n => flat(os.texts[f + '/' + n]).includes('버스정류장')));
+  CASE.saved = (os) => !!findNew(os, VDIR.concat('usb'));
+  CASE.both = (os) => !!findNew(os, ['usb']) && onPC(os);
   D.caseOffline = keyDrill({
+    edit: true, texts: { ['docs/' + LOCAL]: OLD }, noteAt: { x: 330, y: 8, w: 490, h: 280 }, saveName: LOCAL,
     files: { docs: [LOCAL, '수학 오답 노트.hwp'], usb: ['지난 발표.hwp'] },
-    setup(os) {
-      os.open('note', NOTE(LOCAL, '우리 동네 조사\n1. 버스 정류장이 학교에서 멀다.\n2. 횡단보도 신호가 짧다.\n3. (방금 씀) 신호를 10초 늘리자고 제안한다.', { x: 300, y: 10, w: 480, h: 250, dirty: true }));
-    },
+    setup(os) { os.openDoc('docs', LOCAL); const w = os.wins.note; w.text = OLD + '\n3. (방금 씀) 신호를 10초 늘리자고 제안한다.'; w.dirty = true; w.undo = []; },
     goal: CASE_GOAL,
-    done: (os) => !!os.flags.docs && !!os.flags.fresh && os.fs.usb.includes(LOCAL) && os.fs.docs.includes(LOCAL),
+    done: CASE.both,
     okMsg: '방금 쓴 글까지 USB에 쏙!',
     hint(os) {
-      if (!os.flags.docs) return !os.wins.note || os.wins.note.min ? 'tb-note' : os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
-      if (!os.fs.docs.includes(LOCAL)) return nextMove(os, LOCAL, 'usb', 'docs', 'KeyC');
-      return nextMove(os, LOCAL, 'docs', 'usb', 'KeyC');
+      const u = findNew(os, ['usb']), c = findNew(os, VDIR), n = os.wins.note;
+      if (u) return nextMove(os, u[1], 'usb', 'docs', 'KeyC');
+      if (c) return nextMove(os, c[1], c[0], 'usb', 'KeyC');
+      return !n || n.min ? 'tb-note' : os.top() !== 'note' ? 'title-note' : need(os, ['ctrl'], 'KeyS');
     },
     on(ev, a, os) {
-      const f = os.flags;
-      if (ev === 'saved' && a.name === LOCAL) {
-        if (a.folder === 'docs') { f.docs = true; if (!os.fs.docs.includes(LOCAL)) os.fs.docs.push(LOCAL); /* 저장하면 원래 자리에 다시 생긴다 */ if (os.fs.usb.includes(LOCAL) && !f.fresh) os.api.tip('저장했어요! 그런데 USB에 든 건 저장하기 전 글이에요. 새 파일로 다시 넣어요.'); }
-        if (a.folder === 'usb') { f.fresh = true; if (!f.docs) os.api.tip('USB에는 새 글이 저장됐어요. 이 컴퓨터의 문서 폴더에는 아직 예전 글이에요.'); }
-      }
-      const put = (ev === 'pasteFiles' && a.to === 'usb' && a.clip.names.includes(LOCAL)) || (ev === 'dragFiles' && a.to === 'usb' && a.names.includes(LOCAL));
-      if (put) {
-        f.fresh = !!f.docs;
-        if (!f.docs) os.api.tip('USB에 넣었어요. 그런데 메모장 제목 앞의 * 는 무슨 뜻이었죠? 방금 쓴 글도 들어갔을까요?');
-        else if (!os.fs.docs.includes(LOCAL)) os.api.tip('파일이 USB로 옮겨 가서 이 컴퓨터에는 없어졌어요. 양쪽에 다 있으려면?');
-      }
-      if (ev === 'purge' && a === LOCAL) { os.api.wrong('영구 삭제하면 되살릴 수 없어요! 휴지통에서 복원해요.'); return false; }
-      if (ev === 'emptyTrash' && os.fs.trash.some(t => t.name === LOCAL)) { os.api.wrong('휴지통에 보고서가 있어요! 비우기 전에 복원해요.'); return false; }
+      if (ev === 'openFile') { if (/\.txt$/.test(a.name)) os.openDoc(a.folder, a.name); else os.api.tip('그건 열어 보지 않아도 돼요. ‘우리 동네 조사’를 찾아요.'); }
+      if (ev === 'purge' && /\.txt$/.test(a)) { os.api.wrong('영구 삭제하면 되살릴 수 없어요! 휴지통에서 복원해요.'); return false; }
+      if (ev === 'emptyTrash' && os.fs.trash.some(t => /\.txt$/.test(t.name))) { os.api.wrong('휴지통에 보고서가 있어요! 비우기 전에 복원해요.'); return false; }
+      const put = (ev === 'pasteFiles' && a.to === 'usb' && a.clip.names) || (ev === 'dragFiles' && a.to === 'usb' && a.names);
+      if (!(put && put.some(n => /\.txt$/.test(n))) && ev !== 'saved') return;
+      const inUsb = !!findNew(os, ['usb']);
+      if (inUsb && !onPC(os)) os.api.tip('USB에는 새 글이 들어 있어요. 그런데 이 컴퓨터에는 보고서가 없어졌어요. 양쪽에 다 있으려면?');
+      else if (put && !inUsb) os.api.tip('USB에 넣었어요. 그런데 메모장 제목 앞의 * 는 무슨 뜻이었죠? 방금 쓴 글도 들어갔을까요?');
+      else if (ev === 'saved' && !inUsb && os.fs.usb.some(n => /\.txt$/.test(n))) os.api.tip('저장했어요! 그런데 USB에 든 건 저장하기 전 글이에요. 새 파일로 다시 넣어요.');
     }
   });
 
