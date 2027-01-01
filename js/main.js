@@ -112,9 +112,9 @@
   function drawMap() {
     if (!selected) selected = 'train';
     const svg = $('#svg-map'), F = mapFit(), rec = nextZone();
-    const { labels, signs } = window.SCREENS.drawMap(svg, ZONES, save, selected, pickZone);
+    const { labels, signs, px } = window.SCREENS.drawMap(svg, ZONES, save, selected, pickZone, { lock: !rushOpen(), done: allDone });
     svg.style.transform = `translate(${F.tx}px,${F.ty}px) scale(${F.s})`;
-    const at = (p) => [p[0] * F.s + F.tx, p[1] * F.s + F.ty];
+    const at = (p) => px ? p : [p[0] * F.s + F.tx, p[1] * F.s + F.ty]; // px: 이미 무대 좌표로 준 자리
     const box = $('#map-labels'); box.innerHTML = '';
     const pills = {}, rows = {};
     const hl = (id, v) => { if (pills[id]) pills[id].classList.toggle('on', v); if (rows[id]) rows[id].classList.toggle('on', v); };
@@ -176,7 +176,7 @@
   }
   $('#btn-reset').addEventListener('click', () => {
     if (!window.confirm('이 브라우저에 저장된 별과 기록을 모두 지울까요?')) return;
-    save = { stars: {} }; persist(); goMap(); window.MISSION.toast('기록을 지웠어요.');
+    save = { stars: {} }; persist(); selected = lastRoad = null; goMap(); if (window.MAP3 && window.MAP3.ready) window.MAP3.reset(); window.MISSION.toast('기록을 지웠어요.');
   });
 
   /* ---------- 구역 ---------- */
@@ -185,7 +185,7 @@
     curZone = id;
     const zr = zOf(id).road; if (ROADS[zr]) lastRoad = zr;
     show('scr-zone');
-    window.SCREENS.drawZoneBg($('#svg-zone'));
+    window.SCREENS.drawZoneBg($('#svg-zone'), id, { lock: id === 'rush' && !rushOpen() });
     const z = ZONES.find(x => x.id === id);
     $('#zone-head').innerHTML = `${roadTag(z)}<h2 class="title">${z.icon} ${z.name}</h2><p>${z.desc}</p>`;
     $('#zone-stars').textContent = `⭐ ${zoneStars(id)} / ${zoneMax(id)}`;
@@ -203,7 +203,7 @@
       b.innerHTML = `<div class="num">${kindOf(m)} ${i + 1}${m.skill ? ' · ' + m.skill : ''}</div><div class="face" style="background:${m.faceBg}">${open ? m.face : '🔒'}</div>
         <div class="who">${m.student}</div><div class="say">${open ? '“' + m.call.split('\n')[0] + '”' : `앞 ${kindOf(MISSIONS[id][i - 1])}부터 해결하면 열려요`}</div>
         <div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}${m.timed && bestOf(m.id) ? ` <small>⏱ ${bestOf(m.id)}초</small>` : ''}</div>`;
-      b.addEventListener('click', () => { if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
+      b.addEventListener('click', (e) => { if (e.detail > 1) return; /* 지도에서 두 번 누른 것의 두 번째가 카드를 누르지 않게 */ if (!open) { window.SND.play('dud'); return; } window.SND.play('click'); startMission(id, i); });
       grid.appendChild(b);
     });
   }

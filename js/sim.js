@@ -258,6 +258,7 @@
         const busy = Object.keys(st.cables).find(c => st.cables[c] === arg.port && c !== arg.cable);
         if (busy) { r.msg = '그 구멍은 이미 쓰고 있어요.'; r.sfx = 'dud'; r.reject = true; break; }
         st.cables[arg.cable] = arg.port; r.sfx = 'plug';
+        if (st.gpu && port.kind === 'hdmi' && arg.port.startsWith('mb-')) r.msg = '꽂히긴 했어요. 그런데 이 구멍으로는 화면이 안 나와요. HDMI 구멍이 하나 더 있어요!'; // D3
         if (st.broken[arg.cable] && info.kind === 'hdmi') r.msg = '꽂았는데도 신호가 안 가요. 구멍이 아니라 선이 이상한 걸까요?';
         if (st.lab && info.kind === 'usb') {
           logTest(st, arg.cable);
@@ -396,5 +397,12 @@
     }
   }
 
-  window.SIM = { labSure, portNo, create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, WIFIS, ROUTER_WAIT };
+  // 앞말 받침에 맞는 조사: josa('누리집', '은', '는') → '누리집은'. (으)로 는 받침이 없거나 ㄹ 일 때 '로'
+  function josa(word, a, b) {
+    const c = (String(word).match(/[가-힣0-9A-Za-z](?=[^가-힣0-9A-Za-z]*$)/) || [''])[0], n = c.charCodeAt(0);
+    const f = c >= '가' && c <= '힣' ? (n - 0xAC00) % 28 : '178LRlr'.includes(c) && c ? 8 : '036MNmn'.includes(c) && c ? 1 : 0;
+    return word + (f && !(b === '로' && f === 8) ? a : b);
+  }
+
+  window.SIM = { josa, labSure, portNo, create, derive, act, tick, portsFor, CABLE_INFO, PORT_ACCEPTS, SITES, WIFIS, ROUTER_WAIT };
 })();

@@ -75,11 +75,11 @@
       const before = SIM.derive(M.st).screen;
       SIM.tick(M.st, dt);
       const d = SIM.derive(M.st);
-      if (d.screen !== before || d.screen !== M.lastScreen) { M.lastScreen = d.screen; if (!M.drag) render(); if (d.screen === 'desktop' && before === 'boot') window.SND.play('boot'); }
+      if (d.screen !== before || d.screen !== M.lastScreen) { M.lastScreen = d.screen; if (!M.drag) render(); refreshLooks(); if (d.screen === 'desktop' && before === 'boot') window.SND.play('boot'); }
       // 인터넷: 공유기 불빛·기다리기·저절로 다시 불러오기가 바뀌면 다시 그린다
       if (M.net) {
         const n = M.st.net, sig = [n.router, n.router === 'off' ? Math.ceil(n.routerT / 1000) : 0, n.shown, n.browser, d.net, n.site].join('|');
-        if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); syncOS(); syncPath(); } }
+        if (sig !== M.netSig) { const was = M.netSig; M.netSig = sig; if (was) { if (!M.drag) render(); refreshLooks(); syncOS(); syncPath(); } }
       }
       // 기다리는 마음
       if (!M.solved && !M.explainAt && !M.demo) M.patience = Math.max(0, 1 - (now - M.t0) / (M.time * 1000)); // 고친 뒤에는 멈춤
@@ -213,6 +213,7 @@
       setTimeout(() => { if (M === mine && !M.done) { closeOS(); toast(M.tri.seen.site.t + '.'); } }, 1500);
     }
     if (!M.drag) render();
+    refreshLooks();
     syncOS();
     syncPath();
     check();
@@ -622,26 +623,42 @@
   /* ---------------- 살펴보기 ---------------- */
   function addLook(key, name, value, tone) {
     const was = M.looks.get(key);
-    M.looks.set(key, { name, value, tone });
+    M.looks.set(key, { name, value, tone, at: was && was.value === value ? was.at : 0 });
     if (!was || was.value !== value) window.SND.play('look');
     if (key === 'others' || key === 'net') triSee(key);
     const box = $('#m-looks');
     box.innerHTML = looksHtml();
-    box.scrollTop = box.scrollHeight; // 뒤에서 보기에서는 목록이 짧으니 새로 본 것이 보이게
+    if (!was || was.value !== value) box.scrollTop = box.scrollHeight; // 뒤에서 보기에서는 목록이 짧으니 새로 본 것이 보이게
     syncPath();
   }
-  function looksHtml() { return [...M.looks.values()].map(l => `✅ ${l.name} — <b class="${l.tone}">${l.value}</b>`).join('<br>'); }
+  // at = 고친 뒤 값이 바뀐 때. 1.6초 동안만 반짝이고, 그사이 다시 그려도 이어서 반짝인다
+  function looksHtml() { const now = performance.now(); return [...M.looks.values()].map(l => { const t = l.at ? now - l.at : 9999; return `✅ ${l.name} — <b class="${l.tone}${t < 1600 ? ` fresh" style="animation-delay:-${Math.round(t)}ms` : ''}">${l.value}</b>`; }).join('<br>'); }
+  // 고친 뒤에는 이미 살펴본 것도 지금 상태로 바꿔 준다. 소리도 별도 살펴본 횟수도 그대로이고, 바뀐 줄만 잠깐 반짝인다
+  function refreshLooks() {
+    if (!M || M.done || M.drill || !M.looks.size) return;
+    const d = SIM.derive(M.st); let changed = false;
+    M.looks.forEach((l, k) => {
+      const c = k.startsWith('cable-') ? cableLook(k.slice(6)) : ART.LOOK[k] ? { value: ART.LOOK[k](d, M.st), tone: lookTone(k, d, M.st) } : l;
+      if (c.value !== l.value) l.at = performance.now();
+      if (c.value !== l.value || c.tone !== l.tone) { l.value = c.value; l.tone = c.tone; changed = true; }
+    });
+    if (!changed) return;
+    const box = $('#m-looks'); box.innerHTML = looksHtml();
+    const f = box.querySelector('.fresh'); if (f) box.scrollTop = f.offsetTop - box.offsetTop - 4;
+  }
   function lookTone(key, d, st) {
     if (key === 'pcLed') return d.pcLed === 'on' ? 'ok' : d.pcLed === 'blink' ? 'mid' : 'bad';
     if (key === 'monLed') return d.monLed === 'on' ? 'ok' : d.monLed === 'blink' ? 'mid' : 'bad';
-    if (key === 'screen') return d.screen === 'desktop' ? 'ok' : (d.screen === 'boot' ? 'mid' : 'bad');
+    if (key === 'screen') { // 인터넷 출동에서는 브라우저에 뜬 화면까지 본다
+      if (d.screen !== 'desktop') return d.screen === 'boot' ? 'mid' : 'bad';
+      return !st.net ? 'ok' : !st.net.browser || st.net.shown === 'old' ? 'mid' : st.net.shown === 'ok' ? 'ok' : 'bad';
+    }
     if (key === 'tap') return st.tap ? 'ok' : 'bad';
     if (key === 'psu') return st.psu ? 'ok' : 'bad';
-    if (key === 'board' || key === 'gpu') return 'ok';
+    if (key === 'board' || key === 'gpu') return 'fact'; // 좋고 나쁨이 없는 것은 색을 붙이지 않는다
     if (key === 'net') return d.net === 'ok' ? 'ok' : (d.net === 'no-internet' ? 'mid' : 'bad');
     if (key === 'router') return st.net.router === 'boot' ? 'mid' : (st.net.router === 'on' && !st.net.routerHung && st.net.outside ? 'ok' : 'bad');
     if (key === 'others') return st.net.router === 'on' && !st.net.routerHung && st.net.outside ? 'ok' : 'bad';
-    if (key === 'screen' && st.net && d.screen === 'desktop') return !st.net.browser || st.net.shown === 'old' ? 'mid' : (st.net.shown === 'ok' ? 'ok' : 'bad');
     return (key === 'keyboard' ? d.keyboardOk : d.mouseOk) ? 'ok' : 'bad';
   }
   function cableLook(id) {
@@ -653,7 +670,7 @@
     }[port] || (port.startsWith('tap') ? '멀티탭' : port.includes('usb') ? 'USB 구멍' : port));
     if (M.st.lab && port && port.includes('usb')) { const ok = SIM.derive(M.st)[id + 'Ok']; return { name: info.name, value: `${SIM.portNo(port)}번 구멍 · ${ok ? '움직임' : '반응 없음'}`, tone: ok ? 'ok' : 'bad' }; }
     if (M.st.broken[id]) return { name: info.name, value: `${where} · 껍질이 벗겨지고 꺾였어요`, tone: 'bad' };
-    return { name: info.name, value: where, tone: port ? 'ok' : 'bad' };
+    return { name: info.name, value: where, tone: port ? 'fact' : 'bad' }; // 꽂힌 자리가 맞는지는 색으로 알려 주지 않는다
   }
   function showTip(e, text) {
     const tip = $('#m-tip');
@@ -885,7 +902,7 @@
     let html;
     if (n.shown === 'offline') html = `<div class="err"><div class="big">🔌</div><h3>인터넷에 연결되어 있지 않아요</h3>
       · 랜선이나 와이파이가 연결됐는지 확인해 보세요<br>· 공유기 불빛을 살펴보세요</div>`;
-    else if (n.shown === 'down') html = `<div class="err"><div class="big">🚧</div><h3>${site.name}은(는) 지금 점검 중이에요</h3>
+    else if (n.shown === 'down') html = `<div class="err"><div class="big">🚧</div><h3>${SIM.josa(site.name, '은', '는')} 지금 점검 중이에요</h3>
       잠시 뒤에 다시 찾아와 주세요.</div>`;
     else if (n.site === 'school') {
       const posts = ['[알림] 내일 체육복 챙겨 오기 · 어제', '[급식] 이번 주 식단표 · 2일 전', '[행사] 독서 골든벨 안내 · 3일 전'];
