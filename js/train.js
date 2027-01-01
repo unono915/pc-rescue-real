@@ -28,6 +28,16 @@
     const sc = r.width / 868;
     return { x: (e.clientX - r.left) / sc - 14, y: (e.clientY - r.top) / sc - 14 };
   }
+  const I = window.WINUI.icon, G = window.WINUI.glyph;
+  // 꾸밈 단추(data-x): 눌러도 훈련과 상관없다고 짧게 알려 준다
+  const quiet = (api, root) => root.querySelectorAll('[data-x]').forEach(b => b.addEventListener('pointerdown', (e) => { if (e.button === 0) api.tip(b.dataset.x || '그 단추는 이번 훈련에서 쓰지 않아요.'); }));
+  const capBtns = (max) => `<span class="d-win-btns"><b data-x title="최소화">${G('min')}</b><b data-x title="${max ? '이전 크기로' : '최대화'}">${G(max ? 'restore' : 'max')}</b><b class="x" data-x title="닫기">${G('close')}</b></span>`;
+  const taskbar = (apps, on) => `<div class="d-taskbar t-bar"><b class="d-start" data-x title="시작"><span class="wi wi-start"></span></b><span class="k-apps">${apps.map(([ic, name]) => `<b class="k-app${on === ic ? ' run on' : ''}" data-x aria-label="${name}">${I(ic)}<small>${name}</small></b>`).join('')}</span><span class="d-clock" data-x>${window.WINUI.tray()}</span></div>`;
+  const nav = (...ks) => ks.map(k => `<b class="w-nb w-nb-${k}"${k === 'fwd' ? '' : ' data-x'}>${G(k)}</b>`).join('');   // 주소 줄의 작은 단추
+  const PINNED = [['explorer', '파일 탐색기'], ['browser', '브라우저'], ['note', '메모장']];
+  const gameBar = (ic, name) => `<div class="t-cap">${I(ic)}<span>${name}</span>${capBtns(true)}</div>`;   // 화면 가득 채운 게임의 제목 줄
+  // 화면 속 키보드를 마우스로 누르면 알려 준다 (쓰던 칸의 커서는 그대로 둔다)
+  const keyTip = (api) => { const kb = api.screen.querySelector('.kb'); kb.addEventListener('mousedown', (e) => e.preventDefault()); kb.addEventListener('pointerdown', (e) => { if (e.button === 0 && e.target.closest('.kb-key')) api.tip('진짜 키보드에서 눌러요! 화면 속 키보드는 자리를 알려 주는 그림이에요.'); }); };
   const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
   const LATIN = /[A-Za-z]/;
 
@@ -162,7 +172,7 @@
     const COLORS = ['#FF9A8B', '#FFC46B', '#9ED9B8', '#C7B4F2', '#8EC5F0'];
     let popped = 0, made = 0;
     const live = [];
-    const sky = div('d-sky', null, api.screen);
+    const sky = div('d-sky', gameBar('t-balloon', '풍선 터뜨리기'), api.screen); quiet(api, sky);
     const goal = () => api.goal(`🎈 터뜨린 풍선 <b>${popped}</b> / ${goalN}` +
       (mixed ? '<div class="tr-sub">풍선에 적힌 버튼으로 눌러요</div>' : '<div class="tr-sub">왼쪽 버튼으로 딸깍!</div>'));
     goal();
@@ -207,14 +217,13 @@
   DRILLS.balloonLR = (api) => balloonDrill(api, true);
 
   // 바탕화면 공통 (아이콘 + 작업 표시줄)
-  function desktop(api) {
-    const d = div('d-desk', null, api.screen);
-    div('d-taskbar', '<span class="d-start"><i></i>시작</span><span class="d-clock">🔊 3:20</span>', d);
+  function desktop(api, on) { // on: 열려 있는 앱 [그림, 이름]
+    const d = div('d-desk t-desk', taskbar(on ? PINNED.concat([on]) : PINNED, on && on[0]), api.screen);
+    quiet(api, d);
     return d;
   }
   function icon(parent, name, kind, x, y) {
-    const art = { folder: '<i class="ic-folder"></i>', txt: '<i class="ic-file">TXT</i>', png: '<i class="ic-file png">PNG</i>', hwp: '<i class="ic-file hwp">HWP</i>', trash: '<i class="ic-trash"></i>' }[kind];
-    const n = div('d-icon', `${art}<span>${name}</span>`, parent);
+    const n = div('d-icon', `${I(kind)}<span>${name}</span>`, parent);
     n.style.left = x + 'px'; n.style.top = y + 'px';
     return n;
   }
@@ -248,8 +257,17 @@
     function open(i) {
       if (names[i] !== '숙제') { api.wrong(`그건 ‘${names[i]}’ 폴더예요. ‘숙제’ 폴더를 열어요.`); return; }
       step = 2; goal();
-      win = div('d-win', `<div class="d-win-title"><span>📁 숙제</span><span class="d-win-btns"><b data-w="min">—</b><b data-w="max">▢</b><b data-w="close" class="x">✕</b></span></div>
-        <div class="d-win-body"><div class="d-file">📄 수학 익힘책 풀이.hwp</div><div class="d-file">📄 과학 보고서.hwp</div><div class="d-file">🖼️ 모둠 사진.png</div></div>`, d);
+      win = div('d-win t-exp', `<div class="d-win-title"><span class="k-tab on">${I('folder')}<em class="k-tt">숙제</em><b class="w-tabx" data-w="close" title="탭 닫기">${G('close')}</b></span><b class="w-plus" data-x>${G('plus')}</b><i class="w-drag"></i><span class="d-win-btns"><b data-w="min" title="최소화">${G('min')}</b><b data-w="max" title="최대화">${G('max')}</b><b data-w="close" class="x" title="닫기">${G('close')}</b></span></div>
+        <div class="k-body"><div class="w-nav">${nav('back', 'fwd', 'up', 'reload')}<div class="k-addr">${I('desktop')}${G('right1', 10)}바탕 화면${G('right1', 10)}<span>숙제</span></div><div class="w-find">숙제 검색${G('search', 13)}</div></div>
+        <div class="w-cmd"><b data-x>${G('plus')}새로 만들기${G('down1', 9)}</b><hr>${['cut', 'copy', 'paste', 'rename', 'share', 'del'].map(k => `<b data-x>${G(k)}</b>`).join('')}<hr><b data-x>${G('sort')}정렬${G('down1', 9)}</b><b data-x>${G('view')}보기${G('down1', 9)}</b><b data-x>${G('more')}</b></div>
+        <div class="k-exp"><div class="k-side">${[['desktop', '바탕 화면'], ['docs', '문서'], ['down', '다운로드'], ['pics', '사진'], ['usb', 'USB (E:)'], ['trash', '휴지통']].map(([k, t]) => `<div class="k-side-i${k === 'desktop' ? ' on' : ''}" data-x="그 폴더는 이번 훈련에서 열지 않아도 돼요.">${I(k)}<span>${t}</span></div>`).join('')}</div>
+        <div class="k-main"><div class="k-list">${['수학 익힘책 풀이.hwp', '과학 보고서.hwp', '모둠 사진.png'].map(t => `<div class="k-file">${I(window.WINUI.fileIcon(t))}<span>${t}</span></div>`).join('')}</div></div></div>
+        <div class="w-status"><span>3개 항목</span></div></div>`, d);
+      quiet(api, win); d.querySelector('.k-app').classList.add('run', 'on');   // 작업 표시줄에도 열린 표시
+      win.querySelectorAll('.k-file').forEach(f => { // 파일은 골라지기만 한다
+        f.addEventListener('pointerdown', () => { win.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); f.classList.add('sel'); });
+        f.addEventListener('dblclick', () => api.tip('파일은 열지 않아도 돼요. 이제 창을 닫아 봐요.'));
+      });
       win.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         const w = b.getAttribute('data-w');
@@ -264,7 +282,7 @@
   // 4. 오른쪽 클릭 메뉴로 새 폴더 만들고 이름 바꾸기
   DRILLS.rightclick = (api) => {
     const d = desktop(api);
-    icon(d, '내 PC', 'folder', 26, 24); icon(d, '휴지통', 'trash', 26, 132);
+    icon(d, '내 PC', 'pc', 26, 24); icon(d, '휴지통', 'trash', 26, 132);
     const spot = div('d-spot', '빈 곳', d); // 힌트 때 보여 줄 빈 자리
     let step = 1, menu = null, sub = null, input = null, leftTry = 0, at = { x: 420, y: 200 }, latinTold = false;
     const goal = () => api.goal(`${step > 1 ? '✅' : '1️⃣'} 빈 곳에서 오른쪽 클릭 → 새로 만들기 → 폴더<br>${step > 2 ? '✅' : '2️⃣'} 이름을 <b>모둠과제</b>로 쓰고 Enter`);
@@ -276,13 +294,13 @@
       if (e.target.closest('.d-icon')) { api.tip('아이콘 위가 아니라 아무것도 없는 빈 곳에서 오른쪽 클릭!'); return; }
       closeMenu();
       const p = local(e); at = p;
-      menu = div('d-menu', `<div data-m="view">보기 <em>▸</em></div><div data-m="sort">정렬 기준 <em>▸</em></div><div data-m="refresh">새로 고침</div><hr>
-        <div data-m="new" class="has-sub">새로 만들기 <em>▸</em></div><hr><div data-m="disp">디스플레이 설정</div><div data-m="me">개인 설정</div>`, d);
+      menu = div('d-menu', `<div data-m="view">${G('t-grid')}보기<em>${G('right1', 11)}</em></div><div data-m="sort">${G('sort')}정렬 기준<em>${G('right1', 11)}</em></div><div data-m="refresh">${G('reload')}새로 고침</div><hr>
+        <div data-m="new" class="has-sub">${G('t-new')}새로 만들기<em>${G('right1', 11)}</em></div><hr><div data-m="disp">${G('t-disp')}디스플레이 설정</div><div data-m="me">${G('t-brush')}개인 설정</div>`, d);
       menu.style.left = Math.min(p.x, W - 380) + 'px'; menu.style.top = Math.min(p.y, H - 290) + 'px';
       const nw = menu.querySelector('[data-m=new]');
       const openSub = () => {
         if (sub) return;
-        sub = div('d-menu d-sub', '<div data-s="folder">📁 폴더</div><div data-s="txt">📝 텍스트 문서</div><div data-s="bmp">🖼️ 비트맵 이미지</div>', menu);
+        sub = div('d-menu d-sub', `<div data-s="folder">${I('folder')}폴더</div><div data-s="txt">${I('txt')}텍스트 문서</div><div data-s="bmp">${I('png')}비트맵 이미지</div>`, menu);
         sub.style.left = '186px'; sub.style.top = (nw.offsetTop - 6) + 'px';
         sub.querySelectorAll('[data-s]').forEach(s => s.addEventListener('pointerdown', (ev) => {
           ev.stopPropagation(); if (ev.button !== 0) return;
@@ -303,7 +321,7 @@
     d.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('.d-menu') || e.target.tagName === 'INPUT') return;
       if (menu) { closeMenu(); return; }   // 다른 곳을 누르면 메뉴는 닫힌다
-      if (step !== 1 || e.target.closest('.d-icon')) return;
+      if (step !== 1 || e.target.closest('.d-icon,[data-x]')) return;
       leftTry++;
       if (leftTry === 1) api.tip('왼쪽 클릭은 고르기만 해요. 메뉴는 오른쪽 버튼으로 열어요!');
       else api.wrong('왼쪽 버튼을 눌렀어요 — 메뉴는 오른쪽 버튼!');
@@ -399,10 +417,11 @@
 
   // 6. 휠로 내려 읽고, 다시 올라가 답 찾기
   DRILLS.wheel = (api) => {
-    const d = desktop(api);
+    const d = desktop(api, ['docs', '문서 보기']);
     const para = (t) => `<p>${t}</p>`;
-    const win = div('d-win d-letter', `<div class="d-win-title"><span>📄 가정통신문 — 체험학습 안내</span><span class="d-win-btns"><b>—</b><b>▢</b><b>✕</b></span></div>
-      <div class="d-scroll" id="tr-scroll"><h3>🌳 숲 체험학습 안내</h3>
+    const win = div('d-win d-letter', `<div class="d-win-title"><span class="w-ttl">${I('docs')}<em>가정통신문 — 체험학습 안내</em></span>${capBtns()}</div>
+      <div class="k-menubar"><span data-x>파일</span><span data-x>편집</span><span data-x>보기</span></div>
+      <div class="d-scroll" id="tr-scroll"><div class="t-page"><h3>🌳 숲 체험학습 안내</h3>
       ${para('학부모님, 안녕하세요. 다음 주 수요일에 2학년 숲 체험학습이 있습니다.')}
       ${para('아침 8시 40분까지 운동장에 모여 버스를 타고 출발합니다. 늦지 않도록 도와주세요.')}
       ${para('숲에서는 나무 이름 찾기, 곤충 관찰, 모둠별 지도 그리기를 합니다.')}
@@ -413,7 +432,9 @@
       ${para('궁금한 점은 담임 선생님께 알림장으로 물어봐 주세요.')}
       ${para('늘 학교를 믿고 함께해 주셔서 고맙습니다.')}
       <div class="d-quiz"><b>✏️ 확인 문제</b><br>체험학습 준비물은 무엇이었나요?
-        <div class="d-ans"><button data-a="0">우산과 장화</button><button data-a="1">도시락과 물</button><button data-a="2">체육복과 줄넘기</button></div></div></div>`, d);
+        <div class="d-ans"><button data-a="0">우산과 장화</button><button data-a="1">도시락과 물</button><button data-a="2">체육복과 줄넘기</button></div></div></div></div>
+      <div class="w-status"><span>1 / 1쪽</span><span>100%</span></div>`, d);
+    quiet(api, win);
     const box = win.querySelector('#tr-scroll');
     let bottom = false, done = false, wheels = 0;
     const goal = () => api.goal(`${bottom ? '✅' : '1️⃣'} 휠을 굴려 맨 아래까지 내리기<br>${done ? '✅' : '2️⃣'} 확인 문제 맞히기` +
@@ -436,8 +457,9 @@
   DRILLS.keys = (api, mission) => {
     const SEQ = ['Space', 'Enter', 'KeyF', 'KeyJ', 'Backspace', 'ArrowUp', 'KeyA', 'ArrowDown', 'Space', 'KeyK', 'ArrowLeft', 'KeyS', 'Enter', 'ArrowRight', 'KeyL', 'Escape', 'KeyD', 'Backspace', 'KeyH', 'Space'];
     const goalN = 15, FLOOR = 292;
-    const zone = div('d-fall', '<div class="d-floor"></div>', api.screen);
-    const kb = api.keyboard(api.screen, 38, 66, 300);
+    const zone = div('d-fall', gameBar('t-keys', '떨어지는 키 잡기') + '<div class="d-floor"></div>', api.screen); quiet(api, zone);
+    div('t-kbd', null, api.screen);
+    const kb = api.keyboard(api.screen, 38, 66, 300); keyTip(api);
     let caught = 0, made = 0, wait = 0.4, lastTip = 0;
     const live = [];
     const goal = () => api.goal(`⌨️ 잡은 키 <b>${caught}</b> / ${goalN}<div class="tr-sub">떨어지는 키를 바닥에 닿기 전에 눌러요<br>놓친 키 ✋ ${mission.maxWrong}개면 다시!</div>`);
@@ -495,12 +517,16 @@
   // 8. 로그인: 한/영, Caps Lock, Shift
   DRILLS.login = (api) => {
     const ID = 'hana2026', PW = 'Go!2026';
+    const web = div('t-web', `<div class="d-win-title"><span class="k-tab on">${I('browser')}<em class="k-tt">우리 학교 누리집</em><b class="w-tabx" data-x title="탭 닫기">${G('close')}</b></span><b class="w-plus" data-x>${G('plus')}</b><i class="w-drag"></i>${capBtns(true)}</div>
+      <div class="w-nav">${nav('back', 'fwd', 'reload')}<div class="k-addr">${G('lock')}<span>school.hana.kr/login</span>${nav('star')}</div>${nav('more')}</div><div class="t-site"></div>`, api.screen);
+    quiet(api, web);
     const form = div('d-login', `<div class="d-login-h">🏫 우리 학교 누리집 로그인</div>
       <label>아이디<input id="tr-id" autocomplete="off" spellcheck="false" maxlength="20"></label>
       <label>비밀번호 <small>(연습이라 글자가 보여요)</small><input id="tr-pw" autocomplete="off" spellcheck="false" maxlength="20"></label>
       <div class="d-caps" id="tr-caps">⇪ Caps Lock 이 켜져 있어요 — 대문자만 써져요</div>
-      <button id="tr-go">로그인</button>`, api.screen);
-    api.keyboard(api.screen, 32, 122, 334);
+      <button id="tr-go">로그인</button>`, web.querySelector('.t-site'));
+    div('t-kbd low', null, api.screen);
+    api.keyboard(api.screen, 32, 122, 334); keyTip(api);
     const id = form.querySelector('#tr-id'), pw = form.querySelector('#tr-pw');
     let okId = false, hangulNow = false, upperTold = false;
     const goal = () => api.goal(`아이디: <b>${ID}</b><br>비밀번호: <b>${PW}</b><div class="tr-sub">G 와 ! 는 Shift 를 누른 채로 눌러요</div>`);
@@ -541,33 +567,34 @@
   /* 인터넷 상황실 훈련: 인터넷이 오는 길을 직접 끊어 보고(끊은 곳 → 누가 안 되나), 거꾸로 맞혀 본다(누가 안 되나 → 끊긴 곳) */
   DRILLS.netRoad = (api) => {
     const P = { me: [105, 105], pal: [105, 305], router: [350, 205], out: [545, 205], school: [735, 105], search: [735, 305], lan: [228, 155] };
-    const root = div('nr', `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"></svg>`, api.screen), svg = root.firstChild;
+    const root = div('nr', `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"></svg><div class="d-win-title"><span class="w-ttl">${I('t-net')}<em>인터넷이 오는 길</em></span>${capBtns(true)}</div>${taskbar([['t-net', '인터넷이 오는 길']], 't-net')}`, api.screen), svg = root.firstChild;
+    quiet(api, root);
     const line = (a, b, dash) => { const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); [['x1', P[a][0]], ['y1', P[a][1]], ['x2', P[b][0]], ['y2', P[b][1]], ['stroke', dash ? '#7FC8A9' : a === 'me' ? '#E9B949' : '#B9B2CE'], ['stroke-width', 7], ['stroke-linecap', 'round']].forEach(([k, v]) => l.setAttribute(k, v)); if (dash) l.setAttribute('stroke-dasharray', '2 14'); svg.appendChild(l); return l; };
     const lanLine = line('me', 'router'); line('pal', 'router', true); line('router', 'out'); line('out', 'school'); line('out', 'search');
-    const node = (k, ic, name, cls) => { const b = document.createElement('button'); b.className = 'nr-n ' + (cls || ''); b.dataset.k = k; b.innerHTML = `<i>${ic}</i>${name}<span class="nr-x">✕</span>`; b.style.left = P[k][0] + 'px'; b.style.top = P[k][1] + 'px'; b.addEventListener('click', () => { api.touch(); onNode(k); }); root.appendChild(b); return b; };
-    const N = { me: node('me', '💻', '내 컴퓨터'), pal: node('pal', '📱', '옆 친구'), router: node('router', '📡', '공유기'), out: node('out', '🌐', '바깥 인터넷'), school: node('school', '🏫', '학교 누리집'), search: node('search', '🔎', '검색 사이트'), lan: node('lan', '🔗', '랜선', 'wire') };
-    const wifi = div('nr-tag', '📶 와이파이', root); wifi.style.left = '228px'; wifi.style.top = '262px';
+    const node = (k, ic, name, cls) => { const b = document.createElement('button'); b.className = 'nr-n ' + (cls || ''); b.dataset.k = k; b.innerHTML = `<i>${ic}</i>${name}<span class="nr-x">${G('close')}</span>`; b.style.left = P[k][0] + 'px'; b.style.top = P[k][1] + 'px'; b.addEventListener('click', () => { api.touch(); onNode(k); }); root.appendChild(b); return b; };
+    const N = { me: node('me', I('pc'), '내 컴퓨터'), pal: node('pal', I('t-phone'), '옆 친구'), router: node('router', I('t-router'), '공유기'), out: node('out', I('browser'), '바깥 인터넷'), school: node('school', I('t-school'), '학교 누리집'), search: node('search', I('t-search'), '검색 사이트'), lan: node('lan', I('t-lan'), '랜선', 'wire') };
+    const wifi = div('nr-tag', G('wifi') + '와이파이', root); wifi.style.left = '228px'; wifi.style.top = '262px';
     const chips = {};
     ['me', 'pal'].forEach(d => { const c = div('nr-chips', '', root); c.style.left = P[d][0] + 'px'; c.style.top = (P[d][1] + 60) + 'px'; chips[d] = c; });
     const go = document.createElement('button'); go.className = 'nr-go'; root.appendChild(go);
     const say = div('nr-say', '', root);
     const slots = div('nr-slots', '', root);
-    const RULE = { lan: ['🔗 랜선이 빠지면', '나만 안 돼요'], router: ['📡 공유기가 멈추면', '모두 안 돼요'], school: ['🏫 사이트가 멈추면', '그 사이트만 안 돼요'] };
+    const RULE = { lan: [I('t-lan') + '랜선이 빠지면', '나만 안 돼요'], router: [I('t-router') + '공유기가 멈추면', '모두 안 돼요'], school: [I('t-school') + '사이트가 멈추면', '그 사이트만 안 돼요'] };
     const found = {};
     const drawSlots = () => { slots.innerHTML = Object.keys(RULE).map(k => `<div class="${found[k] ? 'on' : ''}">${RULE[k][0]}<b>${found[k] ? RULE[k][1] : '?'}</b></div>`).join(''); };
     drawSlots();
 
     const STEPS = [
       { goal: '<b>▶ 사이트 열기</b>를 눌러요.<div class="tr-sub">내가 누른 것이 어디를 지나 사이트까지 다녀오는지 봐요.</div>' },
-      { cut: 'lan', goal: '<b>🔗 랜선</b>을 눌러 빼 봐요.<div class="tr-sub">누가 안 될까요? 나? 옆 친구?</div>', say: '<b>나만</b> 안 돼요! 옆 친구는 와이파이로 이어져서 잘 돼요.' },
-      { cut: 'router', goal: '<b>📡 공유기</b>를 눌러 꺼 봐요.<div class="tr-sub">이번엔 누가 안 될까요?</div>', say: '<b>모두</b> 안 돼요! 랜선도 와이파이도 공유기를 지나가니까요.' },
-      { cut: 'school', goal: '<b>🏫 학교 누리집</b>을 눌러 멈춰 봐요.<div class="tr-sub">검색 사이트는 어떻게 될까요?</div>', say: '<b>그 사이트만</b> 안 돼요! 검색 사이트는 잘 열려요.' }
+      { cut: 'lan', goal: '<b>' + I('t-lan') + ' 랜선</b>을 눌러 빼 봐요.<div class="tr-sub">누가 안 될까요? 나? 옆 친구?</div>', say: '<b>나만</b> 안 돼요! 옆 친구는 와이파이로 이어져서 잘 돼요.' },
+      { cut: 'router', goal: '<b>' + I('t-router') + ' 공유기</b>를 눌러 꺼 봐요.<div class="tr-sub">이번엔 누가 안 될까요?</div>', say: '<b>모두</b> 안 돼요! 랜선도 와이파이도 공유기를 지나가니까요.' },
+      { cut: 'school', goal: '<b>' + I('t-school') + ' 학교 누리집</b>을 눌러 멈춰 봐요.<div class="tr-sub">검색 사이트는 어떻게 될까요?</div>', say: '<b>그 사이트만</b> 안 돼요! 검색 사이트는 잘 열려요.' }
     ];
     let step = 0, mode = 'free', broken = null, trips = [], rounds = [], round = 0;
     const fails = (dev, site) => broken === 'router' || broken === 'out' || (broken === 'lan' && dev === 'me') || (broken === 'school' && site === 'school');
     const showCut = (k) => { Object.keys(N).forEach(x => N[x].classList.toggle('cut', x === k)); lanLine.setAttribute('opacity', k === 'lan' ? 0.25 : 1); };
     const clearChips = (t) => { chips.me.innerHTML = chips.pal.innerHTML = t || ''; };
-    const results = () => ['me', 'pal'].forEach(d => { chips[d].innerHTML = [['school', '🏫'], ['search', '🔎']].map(([s, i]) => fails(d, s) ? `<b class="bad">${i} ✕</b>` : `<b class="ok">${i} ○</b>`).join(''); });
+    const results = () => ['me', 'pal'].forEach(d => { chips[d].innerHTML = [['school', I('t-school')], ['search', I('t-search')]].map(([s, i]) => fails(d, s) ? `<b class="bad">${i} ✕</b>` : `<b class="ok">${i} ○</b>`).join(''); });
     // 사이트를 여는 요청이 길을 따라갔다 온다. 끊긴 곳에서 멈춘다
     function send(done) {
       clearChips(); mode = 'busy'; go.style.display = 'none';
@@ -576,7 +603,7 @@
         let pts = [P[d], P.router, P.out, P[s]], stopAt = null;
         if (broken === 'lan' && d === 'me') { pts = [P.me, P.lan]; stopAt = 1; } else if (broken === 'router') { pts = [P[d], P.router]; stopAt = 1; } else if (broken === 'school' && s === 'school') stopAt = 1;
         if (!stopAt) pts = pts.concat([P.out, P.router, P[d]]);
-        const e = div('nr-p', s === 'school' ? '🏫' : '🔎', root);
+        const e = div('nr-p', I(s === 'school' ? 't-school' : 't-search'), root);
         trips.push({ e, pts, i: 0, t: 0, off: (d === 'me' ? -8 : 8) + (s === 'school' ? -10 : 10), stop: !!stopAt });
       }));
       trips.done = done;
@@ -590,7 +617,7 @@
         const a = p.pts[p.i], b = p.pts[p.i + 1]; p.t += dt * 330 / Math.hypot(b[0] - a[0], b[1] - a[1]);
         const k = Math.min(1, p.t);
         p.e.style.left = (a[0] + (b[0] - a[0]) * k) + 'px'; p.e.style.top = (a[1] + (b[1] - a[1]) * k + p.off) + 'px';
-        if (p.t >= 1) { p.i++; p.t = 0; if (p.i >= p.pts.length - 1) { p.end = true; if (p.stop) { p.e.textContent = '💥'; p.e.classList.add('boom'); } else p.e.remove(); } }
+        if (p.t >= 1) { p.i++; p.t = 0; if (p.i >= p.pts.length - 1) { p.end = true; if (p.stop) { p.e.innerHTML = G('close'); p.e.classList.add('boom'); } else p.e.remove(); } }
       });
       if (!live) { const f = trips.done; trips = []; f(); }
     });

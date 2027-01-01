@@ -1,0 +1,147 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) */
+/* 훈련소·길 끊어 보기(js/train.js) 화면만의 윈도우 11 모양. win11.css 위에 얹는다.
+   다른 방 화면에 번지지 않게 훈련 화면의 껍데기(.t-*, .nr, #drill-screen > .kb) 안에서만 바꾼다. */
+
+/* ---------- 이 화면에만 쓰는 그림 (직접 그림). .wi 를 겹쳐 써야 winui.js 가 넣는 규칙을 이긴다 ---------- */
+.wi.wi-t-balloon{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><radialGradient id="a" cx=".35" cy=".28" r=".8"><stop stop-color="%23ffb3a6"/><stop offset=".5" stop-color="%23f2604d"/><stop offset="1" stop-color="%23c93a2a"/></radialGradient></defs><path d="M24 37c-2 4 3 5 1 9" fill="none" stroke="%2393a1b1" stroke-width="2.2" stroke-linecap="round"/><path d="M24 3c9 0 15 6.5 15 15.5S31 36 24 36 9 27.5 9 18.5 15 3 24 3z" fill="url(%23a)"/><path d="M20.5 39h7L24 34.5z" fill="%23c93a2a"/></svg>')}
+.wi.wi-t-keys{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="%234aa8ee"/><stop offset="1" stop-color="%231566bd"/></linearGradient></defs><rect x="3" y="11" width="42" height="27" rx="5" fill="url(%23a)"/><g fill="%23fff"><rect x="8" y="16" width="5" height="4.5" rx="1"/><rect x="15" y="16" width="5" height="4.5" rx="1"/><rect x="22" y="16" width="5" height="4.5" rx="1"/><rect x="29" y="16" width="5" height="4.5" rx="1"/><rect x="36" y="16" width="4.5" height="4.5" rx="1"/><rect x="8" y="22.5" width="8" height="4.5" rx="1"/><rect x="18" y="22.5" width="5" height="4.5" rx="1"/><rect x="25" y="22.5" width="5" height="4.5" rx="1"/><rect x="32" y="22.5" width="8.5" height="4.5" rx="1"/><rect x="13" y="29" width="22" height="4.5" rx="1"/></g></svg>')}
+.wi.wi-t-net{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M12 13L24 24M12 35l12-11h14" fill="none" stroke="%237d8ba0" stroke-width="3.6"/><circle cx="11" cy="12" r="7" fill="%2323a88a"/><circle cx="11" cy="36" r="7" fill="%23f0a51e"/><circle cx="37" cy="24" r="7.5" fill="%231f7ad2"/><circle cx="23" cy="24" r="4.5" fill="%234b5a70"/></svg>')}
+.wi.wi-t-phone{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%2377d4c0"/><stop offset="1" stop-color="%231b8f8a"/></linearGradient></defs><rect x="12.5" y="2.5" width="23" height="43" rx="5" fill="%233c4757"/><rect x="15" y="6" width="18" height="36" rx="2.5" fill="url(%23a)"/><g fill="%23fff"><rect x="18" y="11" width="5" height="5" rx="1.2"/><rect x="25" y="11" width="5" height="5" rx="1.2"/><rect x="18" y="18" width="5" height="5" rx="1.2"/><rect x="25" y="18" width="5" height="5" rx="1.2"/></g><path d="M20.5 38.5h7" stroke="%23fff" stroke-width="1.8" stroke-linecap="round"/></svg>')}
+.wi.wi-t-router{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="%23ffffff"/><stop offset="1" stop-color="%23cdd6e1"/></linearGradient></defs><path d="M9.5 30V11M38.5 30V11" stroke="%23536074" stroke-width="3.6" stroke-linecap="round"/><g fill="none" stroke="%231f7ad2" stroke-width="2.8" stroke-linecap="round"><path d="M19.8 20.5a6 6 0 0 1 8.4 0M16 15.5a11.5 11.5 0 0 1 16 0"/></g><circle cx="24" cy="24.5" r="2" fill="%231f7ad2"/><rect x="4" y="28.5" width="40" height="13" rx="4" fill="url(%23a)" stroke="%2393a1b1" stroke-width="1.2"/><circle cx="11" cy="35" r="1.9" fill="%2335b36b"/><circle cx="17" cy="35" r="1.9" fill="%2335b36b"/><circle cx="23" cy="35" r="1.9" fill="%2335b36b"/><path d="M30 35h8.5" stroke="%2393a1b1" stroke-width="2.2" stroke-linecap="round"/></svg>')}
+.wi.wi-t-school{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 13V3" stroke="%23657286" stroke-width="1.8" stroke-linecap="round"/><path d="M24.5 3.2l9 2.8-9 2.8z" fill="%23e2574c"/><rect x="3.5" y="22" width="41" height="21" rx="1.5" fill="%23f4dfc4"/><path d="M3.5 23.5a1.5 1.5 0 0 1 1.5-1.5h38a1.5 1.5 0 0 1 1.5 1.5V25h-41z" fill="%23c98a5a"/><path d="M14 43V20l10-8 10 8v23z" fill="%23fbeedd"/><path d="M12 21.5l12-10 12 10" fill="none" stroke="%23b5583f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="22.5" r="3.6" fill="%23fff" stroke="%234b5a70" stroke-width="1.4"/><path d="M24 20.7v2l1.4.8" fill="none" stroke="%234b5a70" stroke-width="1.1"/><g fill="%2362b4ea"><rect x="6.5" y="28.5" width="4.5" height="5" rx=".6"/><rect x="37" y="28.5" width="4.5" height="5" rx=".6"/><rect x="17" y="29" width="4" height="4.5" rx=".6"/><rect x="27" y="29" width="4" height="4.5" rx=".6"/></g><path d="M20.5 43v-6.5h7V43z" fill="%237a5236"/></svg>')}
+.wi.wi-t-search{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="%23e4f6ff"/><stop offset="1" stop-color="%238fd0f5"/></linearGradient></defs><path d="M30.5 30.5L42 42" stroke="%23435269" stroke-width="7" stroke-linecap="round"/><circle cx="20" cy="20" r="14" fill="url(%23a)" stroke="%231f6fbf" stroke-width="4.2"/><path d="M12.5 18a8 8 0 0 1 6-6" fill="none" stroke="%23fff" stroke-width="2.6" stroke-linecap="round"/></svg>')}
+.wi.wi-t-lan{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M24 34v13" stroke="%23e0a526" stroke-width="6"/><path d="M15 21h18v9l-4 6H19l-4-6z" fill="%23f0b93a"/><rect x="12.5" y="3" width="23" height="20" rx="2.5" fill="%23eef3f8" stroke="%237f8da0" stroke-width="1.6"/><g stroke="%23cf9a1c" stroke-width="2"><path d="M17 5v7M20.5 5v7M24 5v7M27.5 5v7M31 5v7"/></g><rect x="19.5" y="15" width="9" height="6" rx="1.5" fill="%23b9c5d3"/></svg>')}
+.wg-t-grid{--g:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="none" stroke="%23000" stroke-width="3"><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></g></svg>')}
+.wg-t-new{--g:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="none" stroke="%23000" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="18"/><path d="M24 16v16M16 24h16"/></g></svg>')}
+.wg-t-disp{--g:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="none" stroke="%23000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="38" height="25" rx="4"/><path d="M19 33v7M29 33v7M14 41h20"/></g></svg>')}
+.wg-t-brush{--g:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><g fill="none" stroke="%23000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 26L36.5 7.5a3.7 3.7 0 0 1 5.2 5.2L23.5 29.5"/><path d="M20 26a7.5 7.5 0 0 1 4 7c0 5-4 8-9 8-4 0-7-1-9-3 3-.5 4-2 4.5-5a7 7 0 0 1 9.5-7z"/></g></svg>')}
+
+/* ---------- 바탕화면 (훈련 3~6) ---------- */
+.t-bar .d-start{font-weight:400}
+.t-bar .k-app.on.run::after{left:11px;right:11px;background:var(--w-acc)}
+.t-desk .d-icon{width:92px}
+.t-desk .d-icon.lift{opacity:1;transform:none;background:none;border-color:transparent}.t-desk .d-icon.lift>*{opacity:.72}
+/* 휴지통 위로 끌면 윈도우처럼 '이동' 꼬리표가 붙는다 */
+.t-desk:has(.d-icon.drop) .d-icon.lift::after{content:'→ 휴지통(으)로 이동';position:absolute;right:0;top:84px;padding:3px 8px;border:1px solid #bdbdbd;border-radius:4px;background:#fff;color:#1b1b1b;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.t-desk .d-spot.hint-glow{color:#b3392b;background:rgba(255,255,255,.82);border-radius:8px;font-size:17px;font-weight:700;font-family:inherit}
+
+/* 훈련 3: 파일 탐색기 창 */
+.t-exp{left:150px;top:34px;width:640px;height:404px;display:flex;flex-direction:column;animation:t-open .16s ease-out}
+.t-exp .d-win-title{flex:none}
+.t-exp .d-win-btns .hint-glow{outline-offset:-4px}
+.t-exp .k-file{height:max-content}
+@keyframes t-open{from{opacity:0;transform:scale(.97)}}
+
+/* ---------- 오른쪽 클릭 메뉴·이름 바꾸기 (훈련 4) ---------- */
+.t-desk .d-menu{width:200px;font-size:13px;animation:t-menu .12s ease-out}
+.t-desk .d-menu>div:not(.d-sub){cursor:var(--cur-arrow)}
+.t-desk .d-menu>div:not(.d-sub)>em{display:flex;color:#5f5f5f}
+.t-desk .d-menu:has(.d-sub)>.has-sub{background:rgba(0,0,0,.055)}
+.t-desk .d-sub{left:192px!important;width:176px}
+.t-desk .d-menu .hint-glow{outline-width:3px;outline-offset:-2px}
+@keyframes t-menu{from{opacity:0;transform:translateY(-6px)}}
+.t-desk .d-rename{display:block;width:86px;box-sizing:border-box;margin:4px auto 0;padding:1px 2px;border:1px solid #6b6b6b;border-radius:0;background:#fff;color:#1b1b1b;font-size:13px;line-height:1.35;text-align:center;outline:0}
+.t-desk .d-rename::selection{background:#0078d7;color:#fff}
+
+/* ---------- 가정통신문: 문서 보기 창 (훈련 6) ---------- */
+.t-desk .d-letter{left:122px;top:14px;width:596px}
+.t-desk .d-letter .d-scroll{height:374px;padding:16px 26px 20px;background:#e9ebee;overflow-y:scroll}
+.t-desk .d-letter .d-scroll.hint-glow{outline-width:3px!important;outline-offset:-3px}
+.t-page{word-break:keep-all;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.22);padding:34px 44px 38px;font-size:17px;line-height:1.75;color:#1b1b1b}
+.t-page h3{font-family:inherit!important;font-weight:700!important;font-size:24px;text-align:center;margin:0 0 34px!important;padding-bottom:14px;border-bottom:3px double #6f7783}
+.t-page .d-key{background:#fff5d6;border-radius:0;padding:6px 8px;margin-left:-8px;margin-right:-8px}
+.t-page .d-quiz{background:#f6f8fb;border:1px solid #cfd6df;border-radius:4px;padding:14px 16px;font-size:16px}
+.t-page .d-ans button{border:1px solid #d1d1d1;border-bottom-color:#b0b0b0;border-radius:4px;background:#fdfdfd;box-shadow:none;padding:7px 14px;font-size:15px;cursor:var(--cur-arrow)}
+.t-page .d-ans button:hover{background:#f3f3f3}
+.t-page .d-ans button.right{background:#dff6dd;border-color:#0f7b0f;color:#0b5a0b}.t-page .d-ans button.nope{background:#fde7e9;border-color:#c42b1c;color:#8e1f14}
+/* 윈도우 11 스크롤 막대: 가늘지만 잘 보이게, 위아래 화살표까지 */
+.t-desk .d-scroll::-webkit-scrollbar{width:16px;background:#f3f3f3}
+.t-desk .d-scroll::-webkit-scrollbar-thumb{background:#868686;background-clip:padding-box;border:4px solid transparent;border-radius:8px;min-height:44px}
+.t-desk .d-scroll::-webkit-scrollbar-thumb:hover{background:#5f5f5f;background-clip:padding-box;border-width:3px}
+.t-desk .d-scroll::-webkit-scrollbar-button:single-button{height:16px;background:#f3f3f3 center/9px no-repeat}
+.t-desk .d-scroll::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M5 2l4.5 6h-9z" fill="%23767676"/></svg>')}
+.t-desk .d-scroll::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M5 8L.5 2h9z" fill="%23767676"/></svg>')}
+
+/* ---------- 화면 가득 채운 게임 (훈련 1·2·7) ---------- */
+.d-sky{background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 170" preserveAspectRatio="none"><path d="M0 74C110 30 210 40 320 78S560 20 660 40s130 30 180 14v116H0z" fill="%235aa5ea" fill-opacity=".2"/><path d="M0 120c90-40 200-44 300-14s210 24 310-10 170-16 230 6v68H0z" fill="%237bbdf5" fill-opacity=".2"/></svg>') 0 100%/100% 170px no-repeat,linear-gradient(180deg,#174a8c,#2468b4 62%,#3480d0)}
+.t-cap{position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;gap:9px;padding-left:12px;color:#fff;font-size:13px}
+.t-cap .d-win-btns b:hover{background:rgba(255,255,255,.16)}.t-cap .d-win-btns b.x:hover{background:#c42b1c}
+.t-cap .d-win-btns b.x{border-radius:0}
+.balloon{background-image:radial-gradient(ellipse 60% 52% at 33% 24%,rgba(255,255,255,.88) 0,rgba(255,255,255,.34) 30%,rgba(255,255,255,0) 62%),radial-gradient(ellipse at 40% 34%,rgba(0,0,0,0) 48%,rgba(20,20,60,.3) 100%)!important;box-shadow:0 8px 18px rgba(0,12,40,.32)}
+.balloon::after{content:'';position:absolute;left:31px;top:89px;width:14px;height:9px;background-color:inherit;background-image:linear-gradient(rgba(0,0,0,.14) 0 0);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.balloon .b-str{left:32px;top:97px;width:12px;height:42px;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 42"><path d="M6 0c0 9 5 11 4 20S2 32 5 42" fill="none" stroke="%23dce9f8" stroke-opacity=".8" stroke-width="1.6"/></svg>')}
+.balloon .b-tag{font-family:inherit;font-weight:700;font-size:14px;border-radius:4px;padding:3px 6px;color:#1b1b1b;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.d-fall{background:linear-gradient(180deg,#174a8c,#2a72c2)}
+.d-floor{height:5px;background:#ff6b57;box-shadow:0 0 14px 3px rgba(255,107,87,.6)}
+.d-cap{font-family:inherit;font-weight:600;color:#1b1b1b;border-radius:6px;background:linear-gradient(#fff,#f1f4f8);box-shadow:0 0 0 1px rgba(0,0,0,.14),0 4px 0 #a9b8cb,0 9px 16px rgba(0,12,40,.35)}
+.d-cap small{color:#4d5b6d}
+.d-cap.pop{background:#c9f0cc}.d-cap.miss{background:#ffd5cf}
+
+/* ---------- 화면 키보드 (훈련 7·8): 윈도우 11 터치 키보드 ---------- */
+.t-kbd{position:absolute;left:0;right:0;bottom:0;height:240px;background:#e4e9f1;border-top:1px solid rgba(0,0,0,.16);box-shadow:0 -4px 14px rgba(0,0,0,.14)}
+.t-kbd.low{height:206px}
+#drill-screen>.kb .kb-key{border-radius:5px;background:#fdfdfd;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 1.5px 0 rgba(0,0,0,.2);color:#1b1b1b;font-size:13px!important;letter-spacing:-.2px}
+.t-kbd.low+.kb .kb-key,.t-kbd.low~.kb .kb-key{font-size:12px!important}
+/* 글자 키: 진짜 키보드처럼 영어는 왼쪽 위, 한글은 오른쪽 아래 */
+#drill-screen>.kb .kb-key:has(small){align-items:flex-start;justify-content:flex-start;padding:4px 0 0 6px;font-weight:600}
+#drill-screen>.kb .kb-key small{position:absolute;right:5px;bottom:4px;font-size:12px;font-weight:400;color:#1b1b1b}
+#drill-screen>.t-kbd.low~.kb .kb-key:has(small){padding:2px 0 0 4px}
+#drill-screen>.t-kbd.low~.kb .kb-key small{right:3px;bottom:2px}
+/* 긴 이름은 두 줄로 (← Backspace · Caps Lock) */
+#drill-screen>.kb .kb-key:is(:nth-child(15),:nth-child(30)){white-space:normal;padding:0 6px;font-size:12px!important;line-height:1.05;letter-spacing:-.3px}
+#drill-screen>.kb .kb-key:nth-child(15){padding:0 2px}
+/* 글자가 아닌 키는 한 톤 어둡게 */
+#drill-screen>.kb .kb-key:where(:nth-child(1),:nth-child(15),:nth-child(16),:nth-child(30),:nth-child(42),:nth-child(43),:nth-child(n+54):not(:nth-child(58))){background:#f0f3f7}
+#drill-screen>.kb .kb-key.press{background:#cfd6e0;transform:translateY(1px);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+#drill-screen>.kb .kb-key.good{background:#b4e3b9}
+#drill-screen>.kb .kb-key.on{background:var(--w-acc);color:#fff}
+
+/* ---------- 로그인: 브라우저 속 학교 누리집 (훈련 8) ---------- */
+.t-web{position:absolute;left:0;right:0;top:0;height:326px;background:#fff;display:flex;flex-direction:column}
+.t-web .d-win-title{flex:none;background:#e6eefa;color:#1b1b1b}
+.t-web .d-win-btns b.x{border-radius:0}
+.t-web .k-addr{border-radius:14px}
+.t-web .w-nav{border-bottom:1px solid var(--w-line)}
+.t-site{flex:1;position:relative;background:linear-gradient(180deg,#eaf2fb,#f7fafd)}
+.t-site .d-login{left:180px;top:12px;width:480px;padding:14px 22px 16px;border:1px solid #d5dde8;border-radius:8px;box-shadow:0 2px 8px rgba(20,50,90,.08);display:grid;grid-template-columns:1fr 104px;column-gap:14px}
+.t-site .d-login-h{grid-column:1/-1;font-family:inherit;font-weight:700;font-size:18px;margin:0 0 4px;padding-bottom:9px;border-bottom:1px solid #e3e8ef}
+.t-site .d-login label{grid-column:1;font-size:13px;color:#444;margin-top:7px}
+.t-site .d-login label small{font-size:12px;color:#666}
+.t-site .d-login input{height:34px;margin-top:5px;font-size:18px;letter-spacing:.5px;padding:0 10px;border:1px solid #9aa4b1;border-radius:4px;background:#fff;color:#1b1b1b}
+.t-site .d-login input:focus{border-color:var(--w-acc);box-shadow:0 0 0 1px var(--w-acc)}
+.t-site .d-login input.hint-glow{outline-width:3px!important;outline-offset:1px}
+.t-site .d-login button{grid-column:2;grid-row:2/4;margin:31px 0 0;border-radius:4px;background:var(--w-acc);font-family:inherit;font-weight:600;font-size:17px;padding:0}
+.t-site .d-login button:hover{background:#1a76c6}
+.t-site .d-caps{grid-column:1/-1;margin-top:9px;font-size:13px;color:#6b4a00;background:#fff4ce;border-radius:4px;padding:5px 10px}
+
+/* ---------- 길 끊어 보기: 그림 앱 ---------- */
+.nr{background:#fafbfd}
+.nr>.d-win-title{position:absolute;left:0;right:0;top:0;background:#e6eefa;color:#1b1b1b}
+.nr>.d-win-title .d-win-btns b.x{border-radius:0}
+.nr svg line{stroke:#aab6c5;stroke-width:5px}
+.nr svg line[stroke="#E9B949"]{stroke:#e0a526}
+.nr svg line[stroke-dasharray]{stroke:#2f9e79;stroke-dasharray:1 11}
+.nr-n{border:1px solid #d3d9e2;border-bottom-color:#bcc5d1;border-radius:8px;font-family:inherit;font-weight:600;font-size:14px;color:#1b1b1b;box-shadow:0 2px 6px rgba(20,40,80,.1);padding:4px 2px}
+.nr-n i.wi{display:block;width:42px;height:42px;margin:0 auto 4px}
+.nr-n:hover{border-color:var(--w-acc);background:#f5faff}
+.nr-n.wire{border-color:#e0a526;border-radius:16px;padding:4px 12px;display:flex;align-items:center;gap:6px}
+.nr-n.wire i.wi{width:20px;height:20px;margin:0}
+.nr-x{right:-10px;top:-11px;width:26px;height:26px;background:#c42b1c;display:none;box-shadow:0 0 0 2px #fff}
+.nr-x .wg{width:14px;height:14px}.nr-n.wire .nr-x{right:-17px;top:-14px}
+.nr-n.cut{border-color:#c42b1c;background:#fde7e9}.nr-n.cut .nr-x{display:grid;place-items:center}
+.nr-tag{background:#e3f4ec;color:#1d7355;border-radius:14px;font-family:inherit;font-weight:600;font-size:13px;padding:4px 11px;display:flex;align-items:center;gap:6px}
+.nr-chips b{font-family:inherit;font-weight:700;font-size:14px;border-radius:4px;border:1px solid transparent;padding:2px 7px;display:flex;align-items:center;gap:5px}
+.nr-chips .ok{background:#dff6dd;border-color:#a9d9a6;color:#0b5a0b}.nr-chips .bad{background:#fde7e9;border-color:#efb2ab;color:#b0281a}
+.nr-p{width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #bcc5d1;box-shadow:0 2px 5px rgba(20,40,80,.22);display:grid;place-items:center}
+.nr-p .wi{width:19px;height:19px}
+.nr-p.boom{background:#c42b1c;border-color:#fff;color:#fff}.nr-p.boom .wg{width:15px;height:15px}
+.nr-p.boom{animation:t-boom 1.1s ease-in forwards}
+@keyframes t-boom{0%{scale:1.5}18%{scale:1}65%{opacity:1}to{opacity:0}}
+.nr-go{border-radius:4px;background:var(--w-acc);box-shadow:0 2px 6px rgba(0,60,120,.25);font-family:inherit;font-weight:600;font-size:17px;padding:10px 26px;cursor:var(--cur-arrow)}
+.nr-go:hover{background:#1a76c6}
+.nr-say{top:395px;font-size:17px}
+.nr-slots{bottom:50px;gap:10px}
+.nr-slots div{background:#f1f4f8;border:1px solid #e0e5ec;border-radius:6px;padding:5px 6px 6px;font-size:13px;color:#4c5665}
+.nr-slots .wi{margin-right:6px}
+.nr-slots b{font-family:inherit;font-weight:600;font-size:15px;color:#8792a0;margin-top:1px}
+.nr-slots .on{background:#fff;border:1px solid #c6cfdb;box-shadow:0 1px 4px rgba(20,40,80,.1)}.nr-slots .on b{color:#b0281a}

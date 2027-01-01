@@ -163,7 +163,7 @@
         win: (st) => !st.pcOn && st.properShutdown && !st.lostWork,
         doneWhen: (st) => !st.pcOn && st.shuttingDown <= 0,
         hints: [{ text: '컴퓨터는 버튼이나 멀티탭이 아니라 화면에서 끄는 거예요. 화면을 눌러 크게 보세요.' },
-                { text: '화면 왼쪽 아래 [시작] → [전원] → [시스템 종료]. 저장하겠냐고 물으면 [저장]!', target: 'screen' }],
+                { text: '화면 맨 아래 가운데 <i class="wi wi-start"></i><b>시작</b> → <i class="wg wg-power"></i><b>전원</b> → <b>시스템 종료</b>. 저장하겠냐고 물으면 [저장]!', target: 'screen' }],
         learn: '컴퓨터는 <b>시작 → 전원 → 시스템 종료</b>로 꺼요.<br>끄기 전에 <b>저장</b>부터!',
         thanks: '감상문도 저장했어요. 내일 이어서 써야지.',
         fail: (st) => st.lostWork ? '저장하지 않은 감상문이 날아갔어요.' : (st.forced ? '강제로 꺼서 컴퓨터가 놀랐어요.' : null)
@@ -258,7 +258,7 @@
         id: 'window-1', drill: 'winMin', desk: true, skill: '최소화', student: '가온', seat: 3, face: '🧑‍🎓', faceBg: '#ECE6FA',
         call: '감상문 쓰던 창이 꺼졌어요!\n다 날아갔나 봐요 😭', time: 80,
         hints: [{ text: '창은 꺼진 게 아닐 수도 있어요. 화면 <b>맨 아래 줄</b>(작업 표시줄)을 살펴봐요.' },
-                { text: '작업 표시줄의 <b>📝 메모장</b> 단추를 눌러요.' }],
+                { text: '작업 표시줄의 <b><i class="wi wi-note"></i> 메모장</b> 단추를 눌러요.' }],
         learn: '<b>—(최소화)</b>는 창을 끄는 게 아니라 아래 <b>작업 표시줄</b>로 내려 두는 거예요.<br>작업 표시줄 단추를 누르면 돌아와요. 끄는 건 <b>✕</b>.',
         thanks: '다행이다! 꺼진 줄 알았어요.'
       },
@@ -266,7 +266,7 @@
         id: 'window-2', drill: 'winBehind', desk: true, skill: '겹친 창', student: '나래', seat: 8, face: '👩‍🎓', faceBg: '#DCEBFA',
         call: '검색하던 창이 갑자기 없어졌어요!\n다시 검색해야 해요?', time: 80,
         hints: [{ text: '창은 종이처럼 <b>겹쳐요</b>. 큰 창 뒤에 숨어 있을지도 몰라요.' },
-                { text: '작업 표시줄의 <b>🧭 브라우저</b> 단추를 누르면 맨 앞으로 와요.' }],
+                { text: '작업 표시줄의 <b><i class="wi wi-browser"></i> 브라우저</b> 단추를 누르면 맨 앞으로 와요.' }],
         learn: '창은 <b>겹쳐요</b>. 뒤에 숨은 창은 작업 표시줄 단추를 누르면 <b>맨 앞</b>으로 와요.',
         thanks: '뒤에 숨어 있었구나!'
       },
@@ -289,8 +289,8 @@
       {
         id: 'window-5', drill: 'winDown', desk: true, skill: '다운로드 폴더', student: '마루', seat: 9, face: '🧑', faceBg: '#FFF0C2',
         call: '선생님이 올린 학습지를 받았는데\n어디로 갔는지 모르겠어요!', time: 100,
-        hints: [{ text: '파일을 보려면 작업 표시줄의 <b>📁 파일 탐색기</b>를 열어요. 받은 파일은 어느 폴더로 갈까요?' },
-                { text: '파일 탐색기 → <b>⬇️ 다운로드</b> → 과학 학습지를 두 번 딸깍!' }],
+        hints: [{ text: '파일을 보려면 작업 표시줄의 <b><i class="wi wi-explorer"></i> 파일 탐색기</b>를 열어요. 받은 파일은 어느 폴더로 갈까요?' },
+                { text: '파일 탐색기 → <b><i class="wi wi-down"></i> 다운로드</b> → 과학 학습지를 두 번 딸깍!' }],
         learn: '인터넷에서 받은 파일은 보통 <b>다운로드</b> 폴더로 가요.<br>파일 탐색기 → 다운로드!',
         thanks: '다운로드 폴더에 있었네요!'
       },
@@ -298,7 +298,7 @@
         id: 'window-6', drill: 'winSave', desk: true, skill: '저장 위치', student: '보라', seat: 1, face: '👩‍🎓', faceBg: '#FFD9CF',
         call: '지난번에 저장했는데 문서 폴더에 없었어요.\n이번엔 꼭 문서 폴더에 저장하고 싶어요!', time: 100,
         hints: [{ text: '메모장의 <b>파일</b> 메뉴에 저장이 있어요. 저장 창에서 <b>저장 위치</b>를 꼭 봐요.' },
-                { text: '파일 → 다른 이름으로 저장 → 왼쪽에서 <b>📄 문서</b> → 저장!' }],
+                { text: '파일 → 다른 이름으로 저장 → 왼쪽에서 <b><i class="wi wi-docs"></i> 문서</b> → 저장!' }],
         learn: '저장할 때는 저장 창에서 <b>어느 폴더</b>에 <b>무슨 이름</b>으로 저장되는지 꼭 확인해요.',
         thanks: '저장 위치를 보는 거였구나!'
       },
@@ -350,7 +350,7 @@
         id: 'keys-4', drill: 'kbMove', desk: true, skill: 'Ctrl+A · X · V', student: '시우', seat: 11, face: '🧒', faceBg: '#E6F5EE',
         call: '체험학습 사진을 전부 USB로 옮겨야 해요.\n하나씩 끌다가 팔 빠지겠어요!', time: 120,
         hints: [{ text: '<b>Ctrl + A</b> 는 모두 고르기(빈 곳부터 끌어서 덮어도 돼요), <b>Ctrl + X</b> 는 잘라 내기(옮기기), <b>Ctrl + V</b> 는 붙여넣기예요.' },
-                { text: '사진 폴더에서 Ctrl + A → Ctrl + X → 왼쪽 <b>💾 USB</b> 열기 → Ctrl + V.' }],
+                { text: '사진 폴더에서 Ctrl + A → Ctrl + X → 왼쪽 <b><i class="wi wi-usb"></i> USB</b> 열기 → Ctrl + V.' }],
         learn: '<b>Ctrl + A</b> 모두 고르기 · <b>Ctrl + X</b> 잘라 내기 · <b>Ctrl + V</b> 붙여넣기.<br>복사(C)는 원래 자리에 남고, 잘라 내기(X)는 옮겨져요.',
         thanks: '한 번에 다 옮겨졌다! 신기해요.'
       },
@@ -441,9 +441,9 @@
         call: '새로 받은 컴퓨터예요. 와이파이로 쓴다는데\n목록에 이름이 여러 개라 모르겠어요!',
         init: { net: { link: 'wifi', joined: false } }, time: 220,
         win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
-        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b>📶</b>에서 우리 학교 와이파이에 이어요.',
-        hints: [{ text: '화면을 눌러 크게 보고 오른쪽 아래 <b>📶 연결 아이콘</b>을 눌러 봐요. 칠판 메모에 이름과 비밀번호가 있어요.' },
-                { text: '반짝이는 <b>📶</b>을 누르고 → <b>하나중-학생</b> → 비밀번호 <b>hana2026</b> → 연결.', target: 'neticon' }],
+        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b><i class="wg wg-wifi"></i></b>에서 우리 학교 와이파이에 이어요.',
+        hints: [{ text: '화면을 눌러 크게 보고 오른쪽 아래 <b><i class="wg wg-wifi"></i> 연결 아이콘</b>을 눌러 봐요. 칠판 메모에 이름과 비밀번호가 있어요.' },
+                { text: '반짝이는 <b><i class="wg wg-wifi"></i></b>을 누르고 → <b>하나중-학생</b> → 비밀번호 <b>hana2026</b> → 연결.', target: 'neticon' }],
         learn: '와이파이는 <b>이름을 고르고 비밀번호</b>를 넣어야 이어져요. 비밀번호가 없어도 <b>누가 만든지 모르는 와이파이</b>에는 잇지 않아요.',
         thanks: '연결됐어요! 아무 데나 이으면 안 되는구나.'
       },
@@ -452,10 +452,10 @@
         call: '어제까지 와이파이가 잘 됐는데\n오늘은 아예 안 잡혀요!',
         init: { net: { link: 'wifi', airplane: true } }, time: 180,
         win: (st, d) => d.net === 'ok' && st.net.shown === 'ok',
-        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b>✈️</b>를 눌러 꺼요.',
-        hints: [{ text: '연결 아이콘이 <b>✈️</b> 모양이면 와이파이가 꺼져 있어요. 화면을 크게 열어 그 아이콘을 눌러 봐요.' },
-                { text: '반짝이는 <b>✈️</b>를 누르고 <b>비행기 모드</b>를 꺼요.', target: 'neticon' }],
-        learn: '<b>✈️ 비행기 모드</b>를 켜면 와이파이가 꺼져요. 노트북·태블릿·휴대폰에서 갑자기 안 잡히면 ✈️부터 확인!',
+        next: '화면을 눌러 크게 보고, 오른쪽 아래 <b><i class="wg wg-plane"></i></b>를 눌러 꺼요.',
+        hints: [{ text: '연결 아이콘이 <b><i class="wg wg-plane"></i></b> 모양이면 와이파이가 꺼져 있어요. 화면을 크게 열어 그 아이콘을 눌러 봐요.' },
+                { text: '반짝이는 <b><i class="wg wg-plane"></i></b>를 누르고 <b>비행기 모드</b>를 꺼요.', target: 'neticon' }],
+        learn: '<b><i class="wg wg-plane"></i> 비행기 모드</b>를 켜면 와이파이가 꺼져요. 노트북·태블릿·휴대폰에서 갑자기 안 잡히면 <i class="wg wg-plane"></i>부터 확인!',
         thanks: '나도 모르게 눌렀나 봐요. 고마워요!'
       },
       {
@@ -477,8 +477,8 @@
         win: (st) => !st.net.stale && st.net.shown === 'ok' && st.net.site === 'school',
         next: '연결은 멀쩡해요. 이 화면은 <b>언제</b> 열어 둔 걸까요? 화면을 크게 보고 새로 받아 와요.',
         hints: [{ text: '열어 둔 화면은 저절로 바뀌지 않아요. 키보드 <b>F5</b>를 누르면 새로 받아 와요.' },
-                { text: '화면을 크게 열고 주소창 옆 반짝이는 <b>↻</b>를 눌러요. F5 와 같아요.', target: 'reload' }],
-        learn: '열어 둔 화면은 <b>저절로 바뀌지 않아요</b>. 새 글이 안 보이면 <b>F5</b>(또는 ↻)로 새로 받아 와요.',
+                { text: '화면을 크게 열고 주소창 옆 반짝이는 <b><i class="wg wg-reload"></i></b>를 눌러요. F5 와 같아요.', target: 'reload' }],
+        learn: '열어 둔 화면은 <b>저절로 바뀌지 않아요</b>. 새 글이 안 보이면 <b>F5</b>(또는 <i class="wg wg-reload"></i>)로 새로 받아 와요.',
         thanks: '과제 떴어요! F5 하나로 되네요.'
       }
     ],
@@ -589,7 +589,7 @@
       {
         id: 'case-version', drill: 'caseVersion', desk: true, skill: '내 방법으로 완성하기', student: '윤아', seat: 9, face: '👧', faceBg: '#DCEBFA',
         call: '모둠 보고서를 내야 하는데 ‘최종’만 여러 개예요!\n저는 하람, 도윤, 서진이랑 한 모둠이에요.',
-        aim: '<b>모둠원 네 명</b>의 이름과 <b>조사 결과</b>가 다 든 보고서 <b>하나</b>를 📮 제출함에 넣기. 찾아도, 고쳐 써도 좋아요!',
+        aim: '<b>모둠원 네 명</b>의 이름과 <b>조사 결과</b>가 다 든 보고서 <b>하나</b>를 <i class="wi wi-folder"></i> 제출함에 넣기. 찾아도, 고쳐 써도 좋아요!',
         time: 360, idle: '파일마다 무엇이 들어 있고 무엇이 빠졌을까요? 두 번 딸깍하면 <b>안에 든 글</b>을 볼 수 있어요.',
         steps: [
           { t: '파일을 열어 <b>빠진 것</b> 알아보기', desk: (os) => os.flags.seen.size >= 2 || window.TRAIN.CASE.ready(os),
@@ -600,7 +600,7 @@
                     { text: '메모장에 빠진 글을 <b>써넣고 Ctrl + S</b>, 또는 다른 파일의 글을 <b>복사해 붙이고</b> 저장, 또는 <b>다른 폴더</b>의 파일도 열어 봐요.' }] },
           { t: '<b>제출함</b>에 넣기', desk: (os) => os.fs.usb.length > 0,
             hints: [{ text: '다 갖춘 보고서가 생겼어요. 어디로 보내야 하죠?' },
-                    { text: '그 파일을 왼쪽 <b>📮 제출함</b>으로 끌어 놓거나, 복사해서 붙여 넣어요.' }] }
+                    { text: '그 파일을 왼쪽 <b><i class="wi wi-folder"></i> 제출함</b>으로 끌어 놓거나, 복사해서 붙여 넣어요.' }] }
         ],
         learn: '파일 이름의 ‘최종’은 믿을 수 없어요. <b>열어서</b> 무엇이 빠졌는지 확인해요.<br>다 갖춘 파일을 찾아도, 빠진 것을 써넣어도, 다른 파일에서 복사해 붙여도 좋아요. 고친 뒤에는 꼭 <b>저장</b>!',
         thanks: '이름만 보고 냈으면 큰일 날 뻔했어요. 이제 제 이름도 들어 있어요!'
@@ -623,7 +623,7 @@
                     { text: '메모장에서 <b>Ctrl + S</b> 로 저장해요. <b>파일 → 다른 이름으로 저장</b>에서 USB를 골라도 돼요.' }] },
           { t: '새 글이 든 파일을 <b>USB</b>에도, 컴퓨터에도 두기', desk: (os) => window.TRAIN.CASE.both(os),
             hints: [{ text: '양쪽에 다 있어야 해요. 옮기기와 복사하기 중 어느 쪽일까요?' },
-                    { text: '문서 폴더에서 ‘우리 동네 조사’를 누르고 <b>Ctrl + C</b> → <b>💾 USB</b> 를 열고 <b>Ctrl + V</b>.' }] }
+                    { text: '문서 폴더에서 ‘우리 동네 조사’를 누르고 <b>Ctrl + C</b> → <b><i class="wi wi-usb"></i> USB</b> 를 열고 <b>Ctrl + V</b>.' }] }
         ],
         learn: '모두 안 되는 인터넷은 내가 못 고쳐요. 알리고 나서 <b>인터넷 없이 되는 방법</b>을 찾아요.<br>저장 안 한 글은 파일에 없어요. <b>저장한 뒤 복사</b>하거나, <b>다른 이름으로 저장</b>에서 USB를 골라요.',
         thanks: '인터넷이 없어도 낼 수 있구나! 방금 쓴 것도 다 들어갔어요.'
@@ -680,14 +680,14 @@
     'connect-7': [B, { plug: ['pcpower', 'pc-power'], say: '<b>본체 전원선</b>을 본체 전원 구멍에 꽂아요.' }, { plug: ['monpower', 'tap2'], say: '<b>모니터 전원선</b>을 멀티탭에 꽂아요.' },
       { plug: ['hdmi', 'gpu-hdmi'], say: '<b>HDMI 선</b>을 그래픽카드 구멍에 꽂아요.' }, { plug: ['mouse', 'mb-usb1'], say: '<b>마우스 선</b>을 USB 구멍에 꽂아요.' },
       { plug: ['keyboard', 'mb-usb2'], say: '<b>키보드 선</b>도 USB 구멍에 꽂아요.' }, F, { hot: 'pcPower', say: '마지막으로 본체 <b>전원 버튼</b>을 짧게 눌러요.' }, { wait: 2600, say: '켜지는 동안 잠깐 기다려요…' }],
-    'window-1': [{ el: 'tb-note', say: '창은 꺼진 게 아니라 아래 <b>작업 표시줄</b>로 내려가 있어요. <b>📝 메모장</b> 단추를 눌러요.' }, { wait: 800, say: '돌아왔어요!' }],
-    'window-2': [{ el: 'tb-browser', say: '브라우저는 큰 창 <b>뒤에</b> 숨어 있어요. 작업 표시줄의 <b>🧭 브라우저</b>를 눌러 맨 앞으로!' }, { wait: 800, say: '맨 앞으로 왔어요!' }],
+    'window-1': [{ el: 'tb-note', say: '창은 꺼진 게 아니라 아래 <b>작업 표시줄</b>로 내려가 있어요. <b><i class="wi wi-note"></i> 메모장</b> 단추를 눌러요.' }, { wait: 800, say: '돌아왔어요!' }],
+    'window-2': [{ el: 'tb-browser', say: '브라우저는 큰 창 <b>뒤에</b> 숨어 있어요. 작업 표시줄의 <b><i class="wi wi-browser"></i> 브라우저</b>를 눌러 맨 앞으로!' }, { wait: 800, say: '맨 앞으로 왔어요!' }],
     'window-3': [{ el: 'btn-max-note', say: '오른쪽 위 <b>▢(최대화)</b>를 눌러 화면 가득 키워요.' }, { wait: 800, say: '글이 다 보여요!' }],
     'window-4': [{ el: 'title-note', act: 'drag', by: [-400, 0], say: '맨 위 <b>제목 표시줄</b>을 누른 채 왼쪽으로 끌어 와요.' }, { el: 'btn-close-note', say: '이제 ✕ 가 보여요. 눌러서 닫아요.' }, { wait: 600, say: '' }],
-    'window-5': [{ el: 'tb-explorer', say: '작업 표시줄의 <b>📁 파일 탐색기</b>를 열어요.' }, { el: 'side-down', say: '받은 파일은 <b>⬇️ 다운로드</b> 폴더로 가요.' },
+    'window-5': [{ el: 'tb-explorer', say: '작업 표시줄의 <b><i class="wi wi-explorer"></i> 파일 탐색기</b>를 열어요.' }, { el: 'side-down', say: '받은 파일은 <b><i class="wi wi-down"></i> 다운로드</b> 폴더로 가요.' },
       { el: 'file-과학 학습지.hwp', act: 'dbl', say: '<b>과학 학습지</b>를 두 번 딸깍!' }, { wait: 600, say: '' }],
     'window-6': [{ el: 'note-file', say: '메모장의 <b>파일</b> 메뉴를 열어요.' }, { el: 'menu-saveas', say: '<b>다른 이름으로 저장</b>을 눌러요.' },
-      { el: 'dlg-side-docs', say: '저장 위치가 <b>다운로드</b>예요! 왼쪽에서 <b>📄 문서</b>로 바꿔요.' }, { el: 'dlg-save', say: '위치가 문서인 걸 확인하고 <b>저장</b>!' }, { wait: 600, say: '' }],
+      { el: 'dlg-side-docs', say: '저장 위치가 <b>다운로드</b>예요! 왼쪽에서 <b><i class="wi wi-docs"></i> 문서</b>로 바꿔요.' }, { el: 'dlg-save', say: '위치가 문서인 걸 확인하고 <b>저장</b>!' }, { wait: 600, say: '' }],
     'window-7': [{ el: 'icon-trash', act: 'dbl', say: '지운 파일은 <b>휴지통</b>에 있어요. 두 번 딸깍!' }, { el: 'file-수학 숙제.hwp', act: 'right', say: '수학 숙제를 <b>오른쪽 클릭</b>해요.' },
       { el: 'menu-restore', say: '<b>복원</b>을 눌러요. (비우기는 절대 안 돼요!)' }, { wait: 800, say: '바탕화면으로 돌아왔어요!' }],
     'window-8': [{ el: 'title-browser', act: 'drag', by: [-420, 40], say: '브라우저 <b>제목 표시줄</b>을 잡고 화면 <b>왼쪽 끝</b>까지 끌어요. 반투명한 자리가 보이면 손을 떼요.' },
@@ -700,7 +700,7 @@
     'keys-3': [{ el: 'key-ControlLeft', say: '저장은 <b>Ctrl + S</b>.' }, { el: 'key-KeyS', say: '<b>S</b>! 제목 앞 * 가 사라져요.' }, { wait: 800, say: '' }],
     'keys-4': [{ el: 'key-ControlLeft', say: '사진 폴더에서 <b>Ctrl + A</b> — 모두 고르기.' }, { el: 'key-KeyA', say: '<b>A</b>! 다 파래졌어요.' },
       { el: 'key-ControlLeft', say: '<b>Ctrl + X</b> — 잘라 내기(옮길 준비).' }, { el: 'key-KeyX', say: '<b>X</b>!' },
-      { el: 'side-usb', say: '왼쪽에서 <b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> — 붙여넣기.' }, { el: 'key-KeyV', say: '<b>V</b>!' }, { wait: 800, say: '' }],
+      { el: 'side-usb', say: '왼쪽에서 <b><i class="wi wi-usb"></i> USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b> — 붙여넣기.' }, { el: 'key-KeyV', say: '<b>V</b>!' }, { wait: 800, say: '' }],
     'keys-5': [{ el: 'key-MetaLeft', say: '<b>⊞ Win</b> 키를 켜고…' }, { el: 'key-KeyD', say: '<b>D</b>! 창이 모두 내려가고 바탕화면이 보여요.' },
       { el: 'icon-수행평가.hwp', act: 'dbl', say: '<b>수행평가</b>를 두 번 딸깍!' }, { wait: 800, say: '' }],
     'keys-6': [{ el: 'key-AltLeft', say: '<b>Alt</b> 를 켜고(진짜 키보드는 누른 채)…' }, { el: 'key-Tab', say: '<b>Tab</b>! 열린 창 목록이 나와요.' },
@@ -715,9 +715,9 @@
     'net-4': [...LOOK3(), GUESS('site', '다른 사이트는 열려요. <b>그 사이트만</b>의 문제!'), { ui: '#m-tri [data-act="0"]', say: '점검이 끝날 때까지 <b>조금 기다리면</b> 돼요.' }, { wait: 600, say: '' }],
     'net-8': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '<b>연결 아이콘</b>을 눌러 와이파이 목록을 열어요.' }, { ui: '[data-wf=stu]', say: '칠판에 적힌 이름, <b>하나중-학생</b>을 골라요.' },
       { type: ['#os-wpw', 'hana2026'], say: '비밀번호를 써요.' }, { ui: '#os-wgo', say: '<b>연결</b>!' }, { wait: 1200, say: '와이파이에 이어졌어요!' }],
-    'net-5': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '아이콘이 ✈️ 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
+    'net-5': [...LOOK3(), GUESS('mine', '나만 안 돼요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-neticon', say: '아이콘이 <i class="wg wg-plane"></i> 예요. <b>연결 아이콘</b>을 눌러요.' }, { ui: '#os-tair', say: '<b>비행기 모드</b>를 꺼요.' }, { wait: 1200, say: '와이파이에 다시 이어졌어요!' }],
     'net-6': [...LOOK3('<b>가족 휴대폰</b>도 안 되는지 봐요.'), GUESS('all', '가족도 안 돼요. <b>공유기나 바깥</b> 문제!'), { hot: 'router', say: '집 <b>공유기 전원</b>을 꺼요.' }, { wait: 3300, say: '조금 기다려요… (하나, 둘, 셋)' }, { hot: 'router', say: '다시 <b>켜요</b>.' }, { wait: 4600, say: '공유기가 켜지는 동안 기다려요…' }],
-    'net-3': [CHK('others', '먼저 <b>옆 친구</b> 화면은 어떤지 봐요.'), CHK('net', '<b>내 컴퓨터</b> 연결도 봐요.'), GUESS('mine', '친구는 보이는데 나만 안 보여요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-reload', say: '아까 열어 둔 화면이라 그래요. <b>↻ 새로고침</b>(또는 F5)!' }, { wait: 900, say: '새 글이 보여요!' }],
+    'net-3': [CHK('others', '먼저 <b>옆 친구</b> 화면은 어떤지 봐요.'), CHK('net', '<b>내 컴퓨터</b> 연결도 봐요.'), GUESS('mine', '친구는 보이는데 나만 안 보여요. <b>내 컴퓨터만</b>의 문제!'), OPEN, { ui: '#os-reload', say: '아까 열어 둔 화면이라 그래요. <b><i class="wg wg-reload"></i> 새로고침</b>(또는 F5)!' }, { wait: 900, say: '새 글이 보여요!' }],
     // 종합 출동: { phase: 'desk' } 는 본체 쪽 일을 마치고 화면 속으로 들어가는 자리
     'case-mouse': [B, { plug: ['mouse', 'mb-usb3'], say: '선은 꽂혀 있어요. 그럼 <b>하나만 바꿔</b> 봐요. 같은 마우스를 <b>3번 구멍</b>에!' }, { wait: 900, say: '움직여요! 마우스는 멀쩡하고 <b>1번 구멍</b>이 고장이에요.' },
       { ui: '[data-tag=port]', say: '실험 기록을 보고 <b>1번 구멍</b>에 고장 딱지를 붙여요. (마우스가 범인인 날도 있어요!)' }, { wait: 800, say: '' }],
@@ -726,13 +726,13 @@
     'case-version': [{ el: 'file-보고서 진짜최종.txt', act: 'dbl', say: '이름은 ‘진짜최종’인데… 열어서 확인해요.' }, { wait: 1400, say: '결과는 있는데 <b>윤아</b> 이름이 없네요.' },
       { el: 'side-desktop', say: '<b>바탕화면</b>의 파일도 볼까요?' }, { el: 'file-보고서 최종.txt', act: 'dbl', say: '이것도 열어 봐요.' }, { wait: 1200, say: '네 명은 다 있고 <b>결과</b>만 비었어요. 채우면 되겠네요!' },
       { el: 'note-ta', act: 'write', text: '가장 큰 까닭은 양이 많아서였다.', say: '아까 본 결과를 <b>직접 써넣어요</b>. 복사해 붙여도 돼요.' }, { el: 'key-ControlLeft', say: '고쳤으면 저장! <b>Ctrl + S</b>' }, { el: 'key-KeyS', say: '' },
-      { el: 'file-보고서 최종.txt', act: 'drag', to: 'side-usb', say: '<b>📮 제출함</b>으로 끌어 놓으면 끝! 다 갖춘 파일을 찾아서 내는 방법도 있어요.' }, { wait: 800, say: '' }],
+      { el: 'file-보고서 최종.txt', act: 'drag', to: 'side-usb', say: '<b><i class="wi wi-folder"></i> 제출함</b>으로 끌어 놓으면 끝! 다 갖춘 파일을 찾아서 내는 방법도 있어요.' }, { wait: 800, say: '' }],
     'case-offline': [{ look: 'net', say: '랜선은 잘 이어져 있어요.' }, { look: 'others', say: '<b>옆 친구</b>도 안 돼요. 내 컴퓨터 문제가 아니에요!' }, { ui: '#t-tell', say: '내가 고칠 수 없으니 <b>선생님께 알려요</b>.' }, { wait: 900, say: '' }, { phase: 'desk', say: '' },
-      { el: 'key-ControlLeft', say: '제목 앞 * 는 아직 저장 안 됐다는 뜻. 먼저 <b>Ctrl + S</b>!' }, { el: 'key-KeyS', say: '' }, { el: 'tb-explorer', say: '이제 <b>📁 파일 탐색기</b>를 열어요.' },
+      { el: 'key-ControlLeft', say: '제목 앞 * 는 아직 저장 안 됐다는 뜻. 먼저 <b>Ctrl + S</b>!' }, { el: 'key-KeyS', say: '' }, { el: 'tb-explorer', say: '이제 <b><i class="wi wi-explorer"></i> 파일 탐색기</b>를 열어요.' },
       { el: 'file-우리 동네 조사.txt', say: '보고서를 고르고, 컴퓨터에도 남게 <b>복사</b>해요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + C</b>' }, { el: 'key-KeyC', say: '' },
-      { el: 'side-usb', say: '<b>💾 USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>!' }, { el: 'key-KeyV', say: '' }, { wait: 800, say: '' }],
-    'case-trace': [{ el: 'file-은채 자기소개서.hwp', say: '복사하면 원본이 남으니까 <b>잘라 내기</b>로 옮겨요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + X</b>' }, { el: 'key-KeyX', say: '' }, { el: 'side-usb', say: '<b>💾 USB</b> 에' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>' }, { el: 'key-KeyV', say: '' },
-      { el: 'side-down', say: '받은 사진은 <b>⬇️ 다운로드</b>에 있어요.' }, { el: 'file-은채 증명사진.png', act: 'drag', to: 'side-usb', say: '이번엔 <b>끌어서</b> USB로 옮겨 볼게요.' },
+      { el: 'side-usb', say: '<b><i class="wi wi-usb"></i> USB</b> 를 열고' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>!' }, { el: 'key-KeyV', say: '' }, { wait: 800, say: '' }],
+    'case-trace': [{ el: 'file-은채 자기소개서.hwp', say: '복사하면 원본이 남으니까 <b>잘라 내기</b>로 옮겨요.' }, { el: 'key-ControlLeft', say: '<b>Ctrl + X</b>' }, { el: 'key-KeyX', say: '' }, { el: 'side-usb', say: '<b><i class="wi wi-usb"></i> USB</b> 에' }, { el: 'key-ControlLeft', say: '<b>Ctrl + V</b>' }, { el: 'key-KeyV', say: '' },
+      { el: 'side-down', say: '받은 사진은 <b><i class="wi wi-down"></i> 다운로드</b>에 있어요.' }, { el: 'file-은채 증명사진.png', act: 'drag', to: 'side-usb', say: '이번엔 <b>끌어서</b> USB로 옮겨 볼게요.' },
       { el: 'side-trash', say: '끝일까요? <b>휴지통</b>도 봐야 해요.' }, { el: 'file-은채 상담 신청서.hwp', act: 'right', say: '전에 지운 신청서가 남아 있어요! <b>오른쪽 클릭</b>.' },
       { el: 'menu-purge', say: '내 것만 <b>영구 삭제</b>. 비우기는 남의 파일까지 지워요.' }, { wait: 800, say: '' }]
   };

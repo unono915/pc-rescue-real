@@ -22,6 +22,7 @@ SOFTWARE.
 
 ---
 Scope: this MIT license covers the code that runs and builds the game
-(scripts, styles, HTML structure, tools/). Learning content and illustrations
+(scripts, styles, HTML structure, tools/). Learning content, illustrations and 3D models
 are under CC BY-NC-SA 4.0 (see LICENSE-CONTENT.txt and license.html). Bundled fonts
-are under the SIL Open Font License 1.1 (see fonts/).
+are under the SIL Open Font License 1.1 (see fonts/). three.js, bundled in
+lib/three-kit.js, is under its own MIT license (see lib/LICENSE-three.txt).

@@ -2,6 +2,8 @@
 production/
 .omc/
 node_modules/
+__pycache__/
+tools/room/out/
 .DS_Store
 Thumbs.db
 .claude/

@@ -1,13 +1,11 @@
 /* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) · 이 파일 속 화면에 나오는 학습 내용 글: CC BY-NC-SA 4.0 (LICENSE-CONTENT.txt) */
 /* 출동 한 번을 진행한다: 그리기, 누르기·꾹 누르기·끌어 꽂기, 살펴보기, 힌트, 판정. */
+/* 3D 를 못 그리는 컴퓨터에서는 이 파일 대신 mission2d.js 를 쓴다. 그리기와 입력 말고는 두 파일이 같으므로, 규칙이나 글을 고치면 둘 다 고친다. */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
-  const { el, g, defs } = window.ISO;
-  const SIM = window.SIM, ART = window.ART;
+  const SIM = window.SIM, ART = window.ART, S3 = window.S3, V3 = window.V3;
 
-  // 바닥에 빠진 선 자리 (뒤에서 보기에서 살펴본 것 카드 아래쪽)
-  const TRAY = [[90, 555], [190, 555], [290, 555], [90, 665], [190, 665], [290, 665], [390, 665]];
   const HOLD_MS = 1600;
   const IDLE_HINT_MS = 12000;
 
@@ -44,7 +42,7 @@
     $('#m-explain').classList.remove('on');
     $('#scr-mission').classList.remove('demo'); $('#m-hand').style.display = 'none';
     $('#t-tell').classList.remove('pulse-btn');
-    $('#os-netfly').classList.remove('on');
+    $('#os-netfly').classList.remove('on'); $('#os-dialog').classList.remove('on');
     $('#t-giveup').textContent = isTrain(mission) ? '🏳️ 그만하기' : mission.practice ? '👀 시범 보기' : '🧰 수리 맡기기';
     $('#m-looks-h').textContent = M.tri ? '🔍 하나씩 눌러 살펴보기' : '🔍 살펴본 것';
     // 호출 카드
@@ -52,7 +50,7 @@
     $('#m-call').innerHTML = `<div class="who"><div class="face" style="background:${mission.faceBg}">${mission.face}</div>
       <div><div class="title" style="font-size:20px">${mission.student} ${mission.seat ? ` (${mission.seat}번 자리)` : ''}</div><div class="muted">${mission.role || '방금 출동 요청'}</div></div></div>
       <div class="say">“${mission.call}”</div>${mission.steps ? '<div class="case-note" id="m-case"></div>' : ''}${mission.explain ? '<button class="btn soft explain-btn" id="m-explain-btn">📘 메인보드·그래픽카드란?</button>' : ''}`;
-    $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div>';
+    $('#m-looks').innerHTML = '<div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.<br>빈 곳을 끌면 <b>돌려 보고</b>, 휠을 굴리면 <b>가까이</b> 볼 수 있어요.</div>';
     // 호출 카드가 길어지면 살펴본 것 카드를 그만큼 아래로
     const lc = $('.look-card'); lc.style.top = Math.max(300, $('#m-call').offsetTop + $('#m-call').offsetHeight + 14) + 'px';
     syncPath();
@@ -112,8 +110,9 @@
   $('#m-demo-quit').addEventListener('click', () => endDemo(false));
   function stop() { if (window.TRAIN) window.TRAIN.stop(); if (M) M.done = true; cancelAnimationFrame(raf); $('#os').classList.remove('on'); }
 
-  function setView(v) {
+  function setView(v, turned) {
     if (!M) return;
+    if (M.view === v && !turned && S3.view === v) S3.reset(); // 같은 단추를 다시 누르면 처음 자리로
     M.view = v;
     $('#t-front').classList.toggle('on', v === 'front');
     $('#t-back').classList.toggle('on', v === 'back');
@@ -124,74 +123,10 @@
   }
 
   /* ---------------- 그리기 ---------------- */
-  function render() {
-    const s = svg();
-    while (s.firstChild) s.removeChild(s.firstChild);
-    defs(s);
-    if (M.drill) { window.SCREENS.drawZoneBg(s); M.hotPos = {}; return; }
-    const d = SIM.derive(M.st);
-    if (M.view === 'front') {
-      M.hotPos = ART.drawFront(s, M.st, d, { shirt: M.m.faceBg, mate: M.m.mate });
-      M.back = null;
-    } else {
-      M.back = ART.drawBack(s, M.st, d, M.m);
-      M.hotPos = { tap: M.back.sw };
-      drawCables(s, M.back);
-    }
-    drawTarget(s);
-  }
-
-  // 지금 연결 정보로 선 그리기
-  function cableIds() {
-    const ids = Object.keys(M.st.cables).filter(id => M.st.cables[id] !== undefined);
-    return ids.filter(id => SIM.CABLE_INFO[id]);
-  }
-  function endPos(id, back) {
-    const port = M.st.cables[id];
-    if (port && back.pos[port]) return back.pos[port];
-    // 바닥 자리는 선마다 고정 (다른 선을 꽂아도 움직이지 않게). 랜선은 공유기 쪽(오른편) 바닥에 놓인다
-    if (id === 'lan') return [1090, 660];
-    const i = cableIds().indexOf(id);
-    return TRAY[Math.max(0, i) % TRAY.length];
-  }
-  function cablePath(a, e, plugged) {
-    const c1 = [a[0], a[1] + 90], c2 = plugged ? [e[0], e[1] + 140] : [e[0], e[1] + 90];
-    return `M${a[0]} ${a[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${e[0]} ${e[1] + 18}`;
-  }
-  function drawCables(s, back) {
-    const layer = g(s, { id: 'cables' });
-    cableIds().forEach(id => {
-      const info = SIM.CABLE_INFO[id];
-      const a = back.anchors[id] || [600, 120];
-      const e = endPos(id, back);
-      const plugged = !!M.st.cables[id];
-      const cg = g(layer, { 'data-cable': id, 'data-look-cable': id });
-      const dd = cablePath(a, e, plugged);
-      el(cg, 'path', { d: dd, stroke: info.color, 'stroke-width': id === 'mouse' || id === 'keyboard' || id === 'headset' || id === 'lan' ? 5 : 8, fill: 'none', 'stroke-linecap': 'round', class: 'cable-line' });
-      if (M.st.broken[id] && info.kind === 'hdmi') el(cg, 'path', { d: dd, class: 'cable-fray', fill: 'none', stroke: '#FFB347', 'stroke-width': 13, pathLength: 100, 'stroke-dasharray': '0 70 1.4 1 1.4 1 1.4 100' }); // 벗겨진 자리
-      const head = ART.plugShape(cg, e, info.kind, info.color, { class: 'plug-head' });
-      el(head, 'circle', { cx: e[0], cy: e[1] + 6, r: 26, fill: 'transparent' });
-      if (!plugged) {
-        el(cg, 'text', { x: e[0], y: e[1] + 44, 'font-size': 14, 'text-anchor': 'middle', 'font-family': 'Jua, sans-serif', fill: '#3D3A4F' }, info.name);
-      }
-    });
-  }
+  function render() { V3.draw(svg(), M, SIM.derive(M.st)); }
 
   // 크게 본 화면 안에 있는 힌트 자리 (작은 그림에서는 화면을 가리킨다)
   const OS_TARGETS = { reload: '#os-reload', neticon: '#os-neticon', browser: '#os-tbrowser', search: '[data-site=search]' };
-  function drawTarget(s) {
-    if (M.flash && M.hotPos && M.hotPos[M.flash]) { // 살펴보기 질문을 누르면 진짜 물건이 어디인지 잠깐 보여 준다
-      const f = M.hotPos[M.flash];
-      el(s, 'circle', { cx: f[0], cy: f[1], r: 34, fill: 'none', stroke: '#FF7A6B', 'stroke-width': 5, class: 'pulse-ring', 'pointer-events': 'none' });
-    }
-    if (!M.target) return;
-    let p = null;
-    if (M.target === 'viewBack' || M.target === 'tell') return; // 버튼 쪽을 깜빡인다
-    if (M.hotPos && M.hotPos[M.target]) p = M.hotPos[M.target];
-    else if (OS_TARGETS[M.target] && M.hotPos) p = M.hotPos.screen;
-    if (!p) return;
-    el(s, 'circle', { cx: p[0], cy: p[1], r: 22, fill: 'none', stroke: '#FF7A6B', 'stroke-width': 4, class: 'pulse-ring', 'pointer-events': 'none' });
-  }
 
   /* ---------------- 행동 ---------------- */
   function doAct(a, arg) {
@@ -234,7 +169,6 @@
     await wait(750);
   }
   async function tap() { const h = $('#m-hand'); h.classList.add('tap'); await wait(220); h.classList.remove('tap'); }
-  function hotEl(id) { return svg().querySelector(`[data-hot="${id}"]`); }
   const HOT_ACT = { monPower: ['monPower'], monInput: ['monInput'], tap: ['tap'], psu: ['psu'], pcPower: ['pcPowerShort'], keyboard: ['wake', 'keyboard'], router: ['routerPower'], routerReset: ['routerReset'] };
   async function demoStep(s, mine) {
     $('#m-demo-say').innerHTML = s.say || '';
@@ -247,10 +181,10 @@
       await handTo(stageXY($(s.view === 'back' ? '#t-back' : '#t-front'))); await tap();
       setView(s.view);
     } else if (s.hot) {
-      const e = hotEl(s.hot); if (e) { await handTo(stageXY(e)); await tap(); }
+      const p = S3.at(s.hot); if (p) { await handTo(p); S3.press(s.hot); await tap(); }
       if (s.hot === 'screen') openOS(); else doAct(...HOT_ACT[s.hot]);
     } else if (s.look) {
-      const e = svg().querySelector(`[data-look="${s.look}"]`); if (e) await handTo(stageXY(e));
+      const p = S3.at(s.look); if (p) await handTo(p);
       const d = SIM.derive(M.st); addLook(s.look, ART.LOOK_NAME[s.look], ART.LOOK[s.look](d, M.st), lookTone(s.look, d, M.st));
     } else if (s.ui) {
       const e = $(s.ui); await handTo(stageXY(e)); await tap();
@@ -288,26 +222,20 @@
         } else { fire(e, 'pointerdown', cx, cy); fire(e, 'pointerup', cx, cy); }
       }
     } else if (s.plug) {
-      const [id, port] = s.plug, a = M.back.anchors[id] || [600, 120], from = endPos(id, M.back), to = M.back.pos[port];
-      await handTo(from);
-      const n = svg().querySelector(`[data-cable="${id}"]`);
-      if (n && to) {
-        n.querySelectorAll('text').forEach(t => t.setAttribute('display', 'none'));
-        const h = $('#m-hand'); h.classList.add('grab'); h.style.transition = 'none';
-        const t0 = performance.now(), T = 1100;
-        await new Promise(res => {
-          const stepf = (now) => {
-            const k = Math.min(1, (now - t0) / T), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-            const p = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e];
-            n.querySelector('.cable-line').setAttribute('d', cablePath(a, p, false));
-            n.querySelector('.plug-head').setAttribute('transform', `translate(${p[0] - from[0]} ${p[1] - from[1]})`);
-            h.style.left = p[0] + 'px'; h.style.top = p[1] + 'px';
-            if (k < 1 && M === mine) requestAnimationFrame(stepf); else res();
-          };
-          requestAnimationFrame(stepf);
-        });
-        h.style.transition = ''; h.classList.remove('grab');
-      }
+      const [id, port] = s.plug, from = S3.at('cable-' + id), to = S3.at(port), h = $('#m-hand');
+      await handTo(from); h.classList.add('grab'); h.style.transition = 'none'; S3.grab(id);
+      const t0 = performance.now(), T = 1300;
+      await new Promise(res => {
+        const stepf = (now) => {
+          const k = Math.min(1, (now - t0) / T), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const p = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(e * Math.PI) * 40];
+          S3.dragTo(p[0], p[1]); h.style.left = p[0] + 'px'; h.style.top = p[1] + 'px';
+          if (k < 1 && M === mine) requestAnimationFrame(stepf); else res();
+        };
+        requestAnimationFrame(stepf);
+      });
+      S3.drop(); h.style.transition = ''; h.classList.remove('grab');
+      if (M !== mine) return;
       doAct('plug', { cable: id, port });
     }
     if (s.wait) await wait(s.wait); else await wait(1100);
@@ -681,87 +609,71 @@
   }
 
   /* ---------------- 입력 ---------------- */
-  function svgPoint(e) {
-    const s = svg(), pt = s.createSVGPoint();
-    pt.x = e.clientX; pt.y = e.clientY;
-    return pt.matrixTransform(s.getScreenCTM().inverse());
-  }
+  const stageAt = (e) => { const r = $('#stage').getBoundingClientRect(), sc = r.height / 800; return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc }; };
 
   function bind() {
-    const s = svg();
+    const s = svg(), pts = new Map(), tipOff = () => { $('#m-tip').style.display = 'none'; };
+    let press = null, pinch = 0, hoverE = null, hoverRaf = 0;
+    const cur = (c) => { s.dataset.cur = c || ''; };
+    S3.onFlip((v) => { if (M && !M.done && !M.drill) setView(v, true); }); // 빙 돌려서 뒤로 가면 '뒤에서 보기'로
     s.addEventListener('contextmenu', (e) => e.preventDefault());
+    s.addEventListener('wheel', (e) => { e.preventDefault(); if (!M || M.done || M.drill) return; const p = stageAt(e); S3.zoom(Math.exp(-e.deltaY * .0013), p.x, p.y); }, { passive: false });
     s.addEventListener('pointerdown', (e) => {
-      if (!M || M.done || e.button !== 0) return;
-      const cab = e.target.closest('[data-cable]');
-      if (cab && M.view === 'back') {
-        const id = cab.getAttribute('data-cable');
-        M.drag = { id, from: M.st.cables[id] || null, node: cab };
-        s.classList.add('dragging');
-        s.setPointerCapture(e.pointerId);
-        cab.parentNode.appendChild(cab);
-        return;
+      if (!M || M.done || M.drill) return;
+      const p = stageAt(e); pts.set(e.pointerId, p); s.setPointerCapture(e.pointerId); tipOff();
+      if (pts.size === 2) { // 두 손가락: 가까이·멀리
+        if (M.drag) { M.drag = null; S3.drop(); render(); } M.hold = null; $('#m-hold').style.display = 'none'; press = null;
+        const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); return;
       }
-      const hot = e.target.closest('[data-hot]');
-      if (!hot) return;
-      const id = hot.getAttribute('data-hot');
-      if (id === 'pcPower') {
-        const p = svgPoint(e);
+      if (e.pointerType !== 'mouse') { hoverE = e; hover(); } // 손가락은 누르는 순간이 곧 살펴보기
+      const k = e.button === 0 ? V3.pick(e, p.x, p.y) : {};
+      if (k.cable && M.view === 'back') { M.drag = { id: k.cable, from: M.st.cables[k.cable] || null, p, go: false }; S3.grab(k.cable); cur('drag'); V3.tags(); return; }
+      press = { hot: k.hot || null, p, turn: false };
+      if (k.hot && k.hot !== 'screen') S3.press(k.hot);
+      if (k.hot === 'pcPower') {
         M.hold = { t: performance.now() };
-        const h = $('#m-hold'); h.style.left = (p.x + window.STAGE.sh) + 'px'; h.style.top = (p.y - 46) + 'px';
+        const h = $('#m-hold'); h.style.left = p.x + 'px'; h.style.top = (p.y - 46) + 'px';
         $('#m-hold-fg').style.strokeDashoffset = '163.4';
         setTimeout(() => { if (M && M.hold) h.style.display = 'flex'; }, 250);
-        s.setPointerCapture(e.pointerId);
       }
     });
+    // 가리킨 물건 살펴보기: 한 장면에 한 번만 계산한다
+    function hover() {
+      hoverRaf = 0; const e = hoverE; if (!e || !M || M.done || M.drill || M.drag || press) return;
+      const p = stageAt(e), k = V3.pick(e, p.x, p.y); S3.hover(k.hot && k.hot !== 'screen' ? k.hot : null);
+      cur(k.cable ? 'grab' : k.hot ? 'hand' : '');
+      const d = SIM.derive(M.st);
+      if (k.cable) { const c = cableLook(k.cable); addLook('cable-' + k.cable, c.name, c.value, c.tone); showTip(e, `${c.name}: ${c.value}`); return; }
+      if (k.look) {
+        const v = ART.LOOK[k.look](d, M.st); addLook(k.look, ART.LOOK_NAME[k.look], v, lookTone(k.look, d, M.st));
+        showTip(e, (k.port && V3.portName(k.port, M.st)) || `${ART.LOOK_NAME[k.look]}: ${v}`);
+      } else if (k.port && V3.portName(k.port, M.st)) showTip(e, V3.portName(k.port, M.st)); else if (k.hot === 'monInput') showTip(e, '모니터 입력 단추'); else tipOff();
+    }
     s.addEventListener('pointermove', (e) => {
       if (!M) return;
-      if (M.drag) {
-        const p = svgPoint(e);
-        const info = SIM.CABLE_INFO[M.drag.id];
-        const a = M.back.anchors[M.drag.id] || [600, 120];
-        const n = M.drag.node;
-        n.querySelectorAll('.cable-line,.cable-fray').forEach(x => x.setAttribute('d', cablePath(a, [p.x, p.y - 10], false)));
-        const head = n.querySelector('.plug-head');
-        const e0 = endPos(M.drag.id, M.back);
-        head.setAttribute('transform', `translate(${p.x - e0[0]} ${p.y - 10 - e0[1]})`);
-        n.querySelectorAll('text').forEach(t => t.setAttribute('display', 'none'));
+      const p = stageAt(e), q = pts.get(e.pointerId);
+      if (q && pts.size === 2) { pts.set(e.pointerId, p); const [a, b] = [...pts.values()], l = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) S3.zoom(l / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch = l; return; }
+      if (M.drag) { if (!M.drag.go && Math.hypot(p.x - M.drag.p.x, p.y - M.drag.p.y) < 5) return; M.drag.go = true; S3.dragTo(p.x, p.y); return; } // 누르기만 해서는 안 빠진다
+      if (press && q) {
+        if (!press.turn && press.hot !== 'pcPower' && Math.hypot(p.x - press.p.x, p.y - press.p.y) > (press.hot ? 24 : 7)) { press.turn = true; cur('turn'); S3.hover(null); q.x = p.x; q.y = p.y; } // 단추를 누르다 조금 미끄러진 것은 누른 것으로
+        if (press.turn) { S3.turn(p.x - q.x, p.y - q.y); pts.set(e.pointerId, p); }
         return;
       }
-      const look = e.target.closest('[data-look],[data-look-cable]');
-      if (!look) { $('#m-tip').style.display = 'none'; return; }
-      const d = SIM.derive(M.st);
-      if (look.hasAttribute('data-look-cable')) {
-        const c = cableLook(look.getAttribute('data-look-cable'));
-        addLook('cable-' + look.getAttribute('data-look-cable'), c.name, c.value, c.tone);
-        showTip(e, `${c.name}: ${c.value}`);
-      } else {
-        const k = look.getAttribute('data-look');
-        const v = ART.LOOK[k](d, M.st);
-        addLook(k, ART.LOOK_NAME[k], v, lookTone(k, d, M.st));
-        showTip(e, `${ART.LOOK_NAME[k]}: ${v}`);
-      }
+      hoverE = e; if (!hoverRaf) hoverRaf = requestAnimationFrame(hover);
     });
-    s.addEventListener('pointerleave', () => { $('#m-tip').style.display = 'none'; });
+    s.addEventListener('pointerleave', () => { hoverE = null; tipOff(); S3.hover(null); });
     s.addEventListener('pointerup', (e) => {
+      pts.delete(e.pointerId); pinch = 0; cur('');
+      const was = press; press = null;
       if (!M || M.done) return;
       if (M.drag) {
-        const drag = M.drag; M.drag = null; s.classList.remove('dragging');
-        const p = svgPoint(e);
-        // 가장 가까운 구멍 찾기
-        let best = null, bd = 40;
-        for (const id in M.back.pos) {
-          if (id === 'tap1') continue;
-          const q = M.back.pos[id], dd = Math.hypot(q[0] - p.x, q[1] - (p.y - 10));
-          if (dd < bd) { bd = dd; best = id; }
-        }
+        const drag = M.drag; M.drag = null; const best = S3.drop(); if (!drag.go) { render(); return; }
         if (best && best !== drag.from) {
-          const r = doAct('plug', { cable: drag.id, port: best });
-          $('#m-tip').style.display = 'none';
-          if (M && M.st.lab && r && !r.reject) { const c = cableLook(drag.id); addLook('cable-' + drag.id, c.name, c.value, c.tone); } // 옮겨 꽂은 뒤의 상태로
-          if (r && r.reject && drag.from) { /* 원래 자리에 그대로 */ }
-        } else if (!best && drag.from) {
-          doAct('unplug', { cable: drag.id, goodPort: M.m.good ? M.m.good[drag.id] : undefined });
-        } else render();
+          const r = doAct('plug', { cable: drag.id, port: best }); tipOff();
+          if (r && r.reject) S3.bounce(drag.id, best, drag.from); // 안 맞는 구멍: 톡 부딪히고 제자리로
+          else if (M && M.st.lab && r) { const c = cableLook(drag.id); addLook('cable-' + drag.id, c.name, c.value, c.tone); } // 옮겨 꽂은 뒤의 상태로
+        } else if (!best && drag.from) doAct('unplug', { cable: drag.id, goodPort: M.m.good ? M.m.good[drag.id] : undefined });
+        else render();
         return;
       }
       if (M.hold) {
@@ -770,9 +682,8 @@
         if (held < HOLD_MS) doAct('pcPowerShort');
         return;
       }
-      const hot = e.target.closest('[data-hot]');
-      if (!hot || e.button !== 0) return;
-      const id = hot.getAttribute('data-hot');
+      if (!was || was.turn || !was.hot || e.button !== 0) return;
+      const id = was.hot;
       if (id === 'monPower') doAct('monPower');
       else if (id === 'monInput') doAct('monInput');
       else if (id === 'tap') doAct('tap');
@@ -783,7 +694,7 @@
       else if (id === 'router') doAct('routerPower');
       else if (id === 'routerReset') doAct('routerReset');
     });
-    s.addEventListener('pointercancel', () => { if (M) { M.hold = null; M.drag = null; $('#m-hold').style.display = 'none'; render(); } });
+    s.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); press = null; cur(''); if (M) { M.hold = null; if (M.drag) { M.drag = null; S3.drop(); } $('#m-hold').style.display = 'none'; render(); } });
 
     // 진짜 키보드: 잠든 컴퓨터 깨우기, 크게 본 화면에서 Ctrl+S
     window.addEventListener('keydown', (e) => {
@@ -815,6 +726,16 @@
     });
 
     // 크게 본 화면
+    const G = window.WINUI.glyph, NOUSE = '그 단추는 이번 출동에서 쓰지 않아요.';
+    $('#os-tray').innerHTML = window.WINUI.tray({ net: '<button class="os-neticon net-only" id="os-neticon"></button>' + G('lan').replace('wg ', 'wg os-lan ') }); // 한 번만 채운다
+    // 진짜 윈도우에는 있지만 이번 출동에서 쓰지 않는 단추: 짧게 알려 준다
+    const TIPX = { addr: '주소를 쓰지 않아도 돼요. 아래 바로가기를 눌러요.', tnote: '메모장은 이미 열려 있어요.', file: '저장은 옆에 있는 [저장] 단추로 해요.' };
+    $('#os').addEventListener('click', (e) => { const b = e.target.closest('[data-x],.os-page .post,.os-page .card-w,.w-tray>.wg,.w-ime,.w-sys,.w-clock,.os-start-user');
+      if (!b || !M || M.done || e.target.closest('#os-neticon')) return;
+      if (b.dataset.x === 'tabx') doAct('browserClose'); else toast(b.closest('.os-page') ? '이번 출동에서는 열지 않아도 돼요.' : TIPX[b.dataset.x] || NOUSE); });
+    // 바탕화면 아이콘: 한 번 누르면 골라지고, 빈 곳을 누르면 풀린다
+    $('#os-screen').addEventListener('pointerdown', (e) => { const n = e.target.closest('.os-icon'); document.querySelectorAll('.os-icon').forEach(x => x.classList.toggle('sel', x === n)); });
+    document.querySelectorAll('.os-icon:not(#os-bricon)').forEach(n => n.addEventListener('dblclick', () => toast('이번 출동에서는 열지 않아도 돼요.')));
     $('#os-close').addEventListener('click', closeOS);
     // 모니터 바깥(어두운 곳)을 눌러도 작게 보기
     $('#os').addEventListener('click', (e) => { if (M && !M.demo && e.target === e.currentTarget) closeOS(); });
@@ -825,11 +746,11 @@
     $('#os-reload').addEventListener('click', () => { doAct('refresh'); });
     $('#os-bclose').addEventListener('click', () => { doAct('browserClose'); });
     $('#os-tbrowser').addEventListener('click', () => { if (M.st.net.browser) return; doAct('browserOpen'); });
-    $('#os-sbrowser').addEventListener('click', () => { if (!M.st.net) return; M.st.startMenu = false; doAct('browserOpen'); });
+    $('#os-sbrowser').addEventListener('click', () => { if (!M.st.net) { toast(NOUSE); return; } M.st.startMenu = false; doAct('browserOpen'); });
     const bri = $('#os-bricon');
     bri.addEventListener('click', () => { bri.classList.add('sel'); });
     bri.addEventListener('dblclick', () => { bri.classList.remove('sel'); doAct('browserOpen'); });
-    $('#os-marks').innerHTML = Object.keys(SIM.SITES).map(k => `<button data-site="${k}">${SIM.SITES[k].icon} ${SIM.SITES[k].name}</button>`).join('');
+    $('#os-marks').innerHTML = Object.keys(SIM.SITES).map(k => `<button data-site="${k}"><i class="os-fav f-${k}"></i>${SIM.SITES[k].name}</button>`).join('');
     document.querySelectorAll('[data-site]').forEach(b => b.addEventListener('click', () => doAct('site', b.getAttribute('data-site'))));
     const ni = $('#os-neticon');
     ni.addEventListener('mouseenter', () => { if (M && M.net && !M.done) { const d = SIM.derive(M.st); addLook('net', ART.LOOK_NAME.net, ART.LOOK.net(d, M.st), lookTone('net', d, M.st)); } });
@@ -884,8 +805,9 @@
     $('#os-start').classList.toggle('on', !!st.startMenu);
     if (!st.startMenu) $('#os-power-menu').classList.remove('on');
     $('#os-doc').style.display = (st.unsaved || st.saved) && M.m.doc ? 'block' : 'none';
+    $('#os-tnote').style.display = $('#os-doc').style.display === 'block' ? '' : 'none';
     if (M.net) syncNetOS();
-    $('#os-doctitle').textContent = (st.unsaved ? '*' : '') + '감상문.txt — 메모장';
+    $('#os-doctitle').textContent = (st.unsaved ? '*' : '') + '감상문.txt'; document.querySelector('.os-doc .w-tabx, #os-doc .w-tabx').classList.toggle('dirty', !!st.unsaved);
     $('#os-docname').textContent = st.unsaved ? '감상문*' : '감상문';
     $('#os-black').classList.toggle('on', st.shuttingDown > 0 || (!st.pcOn && st.properShutdown));
     if (st.shuttingDown > 0) setTimeout(() => { if (M && !M.st.pcOn) { closeOS(); } }, 1900);
@@ -897,34 +819,36 @@
     $('#os-browser').classList.toggle('on', n.browser);
     $('#os-tbrowser').classList.toggle('open', n.browser);
     $('#os-btitle').textContent = n.shown === 'offline' ? '새 탭' : site.name;
-    $('#os-url').textContent = '🔒 ' + site.addr;
+    $('#os-url').textContent = site.addr;
+    $('#os-bfav').className = 'os-fav f-' + (n.shown === 'offline' ? 'none' : n.site);
     document.querySelectorAll('[data-site]').forEach(b => b.classList.toggle('cur', b.getAttribute('data-site') === n.site));
     let html;
-    if (n.shown === 'offline') html = `<div class="err"><div class="big">🔌</div><h3>인터넷에 연결되어 있지 않아요</h3>
-      · 랜선이나 와이파이가 연결됐는지 확인해 보세요<br>· 공유기 불빛을 살펴보세요</div>`;
-    else if (n.shown === 'down') html = `<div class="err"><div class="big">🚧</div><h3>${SIM.josa(site.name, '은', '는')} 지금 점검 중이에요</h3>
-      잠시 뒤에 다시 찾아와 주세요.</div>`;
+    if (n.shown === 'offline') html = `<div class="err off"><i class="pic p-unplug"></i><h3>인터넷에 연결되어 있지 않아요</h3>
+      <ul><li>랜선이나 와이파이가 연결됐는지 확인해 보세요</li><li>공유기 불빛을 살펴보세요</li></ul></div>`;
+    else if (n.shown === 'down') html = `<div class="err down"><i class="pic p-fix"></i><h3>${SIM.josa(site.name, '은', '는')} 지금 점검 중이에요</h3>
+      <p>잠시 뒤에 다시 찾아와 주세요.</p></div>`;
     else if (n.site === 'school') {
       const posts = ['[알림] 내일 체육복 챙겨 오기 · 어제', '[급식] 이번 주 식단표 · 2일 전', '[행사] 독서 골든벨 안내 · 3일 전'];
-      html = `<div class="sitehead">🏫 하나중학교 누리집 · 알림장</div>` +
-        (n.shown === 'ok' && n.newPost ? `<div class="post new">📌 ${n.newPost} · 방금 ✨</div>` : '') +
-        posts.map(p => `<div class="post">${p}</div>`).join('');
+      const row = (p, c) => { const [, k, t, w] = p.match(/^\[(.+?)\] (.+) · (.+)$/) || ['', '', p, '']; return `<div class="post${c}"><b>[${k}]</b><span>${t}</span><small>${w}</small></div>`; };
+      html = `<div class="sitehead s-school"><i class="os-fav f-school"></i>하나중학교 누리집</div><h4>알림장</h4><div class="board">` +
+        (n.shown === 'ok' && n.newPost ? row(n.newPost + ' · 방금', ' new') : '') + posts.map(p => row(p, '')).join('') + '</div>';
     } else if (n.site === 'search') {
-      html = `<div class="sitehead" style="background:#DCEBFA">🔎 찾아봐 검색</div><div class="post">🔎 오늘의 날씨 · 맑음 18℃</div><div class="post">🔎 많이 찾은 말: 과학 탐구 보고서 쓰는 법</div><div class="post">🔎 많이 찾은 말: 독서 골든벨 기출</div>`;
+      html = `<div class="s-search"><div class="logo">찾아봐 <em>검색</em></div><div class="box" data-x="box"><span></span><b>${window.WINUI.glyph('search')}</b></div>
+        <div class="cards"><div class="card-w"><small>오늘의 날씨</small><i class="pic p-sun"></i><b>18℃</b><span>맑음</span></div><div class="card-w wide"><small>많이 찾은 말</small><ol><li>과학 탐구 보고서 쓰는 법</li><li>독서 골든벨 기출</li></ol></div></div></div>`;
     } else {
-      html = `<div class="sitehead" style="background:#E6F5EE">📚 꿈터 도서관</div><div class="post">📗 이번 달 새 책 12권</div><div class="post">📘 대출 기간은 2주예요</div>`;
+      html = `<div class="sitehead s-lib"><i class="os-fav f-library"></i>꿈터 도서관</div><div class="cards lib"><div class="card-w"><i class="pic p-books"></i><b>이번 달 새 책 12권</b></div><div class="card-w"><i class="pic p-cal"></i><b>대출 기간은 2주예요</b></div></div>`;
     }
     const pg = $('#os-page');
     if (pg._html !== html) { pg.innerHTML = html; pg._html = html; }
     // 연결 아이콘과 빠른 설정
-    const glyph = n.link === 'wifi' ? (d.net === 'airplane' ? '✈️' : '📶') : '🖥️';
-    const badge = d.net === 'no-link' ? '<i style="background:#E85F51">×</i>' : (d.net === 'no-internet' ? '<i style="background:#F2B33D">!</i>' : '');
+    const G = window.WINUI.glyph, glyph = G(n.link === 'wifi' ? (d.net === 'airplane' ? 'plane' : d.net === 'no-link' ? 'wifi-off' : 'wifi') : 'lan');
+    const badge = d.net === 'no-link' ? '<i class="os-bdg no"></i>' : (d.net === 'no-internet' ? '<i class="os-bdg warn"></i>' : '');
     $('#os-neticon').innerHTML = glyph + badge;
     $('#os-neticon').title = (ART.NET_ICON[n.link][d.net] || '').replace(/^\S+\s/, '');
     const joined = d.net === 'ok' || d.net === 'no-internet';
-    $('#os-netstat').innerHTML = (n.link === 'wired' ? '<b>이더넷(랜선)</b><br>' : `<b>와이파이: ${joined ? n.ssid + '에 연결됨' : '연결 안 됨'}</b><br>`) + (ART.NET_ICON[n.link][d.net] || '');
+    $('#os-netstat').innerHTML = `<span class="os-ni${joined ? ' ok' : ''}">${glyph}${badge}</span><div>` + (n.link === 'wired' ? '<b>이더넷(랜선)</b><br>' : `<b>와이파이: ${joined ? n.ssid + '에 연결됨' : '연결 안 됨'}</b><br>`) + (ART.NET_ICON[n.link][d.net] || '').replace(/^\S+\s/, '') + '</div>';
     const pick = !n.joined && n.wifiOn && n.link === 'wifi';
-    const wl = $('#os-wlist'), wh = !pick ? '' : '<div class="w-memo">📝 칠판 메모<br><b>하나중-학생</b> · 비밀번호 <b>hana2026</b></div>' + SIM.WIFIS.map(w => `<button class="w-row${M.wifiPick === w.id ? ' on' : ''}" data-wf="${w.id}">📶 ${w.name}<span>${w.lock ? '🔒' : '비밀번호 없음'}</span></button>` +
+    const wl = $('#os-wlist'), wh = !pick ? '' : '<div class="w-memo"><small>칠판 메모</small><b>하나중-학생</b>비밀번호 <b>hana2026</b></div>' + SIM.WIFIS.map(w => `<button class="w-row${M.wifiPick === w.id ? ' on' : ''}" data-wf="${w.id}"><i class="os-sig s-${w.id}"></i><em>${w.name}</em><span>${w.lock ? G('lock', 15) : '비밀번호 없음'}</span></button>` +
       (M.wifiPick === w.id ? '<div class="w-pw"><input id="os-wpw" placeholder="비밀번호" autocomplete="off" spellcheck="false" maxlength="20"><button id="os-wgo">연결</button></div>' : '')).join('');
     if (wl._html !== wh) { wl._html = wh; wl.innerHTML = wh; }
     $('#os-togs').style.display = n.link === 'wifi' ? 'flex' : 'none';

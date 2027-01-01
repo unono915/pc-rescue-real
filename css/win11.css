@@ -1,0 +1,233 @@
+/* © 2026 yoonhojiji · 코드: MIT (LICENSE-CODE.txt) */
+/* 화면 속 윈도우 11 모양. css/style.css 의 d-* (훈련), k-* (창·파일실), os-* (크게 본 화면) 위에 얹는다.
+   자리 계산에 쓰이는 크기는 그대로: 화면 840×532, 작업 표시줄 42, 화면 키보드 152 */
+:root{--w-font:"Segoe UI Variable Text","Segoe UI","Malgun Gothic","맑은 고딕",sans-serif;--w-acc:#0067c0;--w-ink:#1b1b1b;--w-ink2:#5f5f5f;--w-mica:#f3f3f3;--w-line:rgba(0,0,0,.085);--w-hov:rgba(0,0,0,.05);--w-sel:#cfe6fb;--w-shadow:0 18px 40px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.16)}
+.drill-screen,.os-screen{background:#2b7cd3 var(--wall) center/cover;font-family:var(--w-font);color:var(--w-ink);letter-spacing:-.1px}
+.drill-screen *,.os-screen *{font-family:inherit}
+.drill-screen em,.os-screen em{font-style:normal}
+
+/* ---------- 작업 표시줄 ---------- */
+.d-taskbar,.os-taskbar{height:42px;background:rgba(238,243,250,.86);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;gap:3px;padding:0}
+.d-start{background:none;border-radius:5px;padding:0;width:38px;height:36px;display:grid;place-items:center;font-size:0;cursor:var(--cur-arrow)}
+.d-start .wi{width:23px;height:23px;border-radius:0;background-color:transparent}
+.d-start:hover,.k-app:hover,.w-tray>.w-sys:hover{background:rgba(255,255,255,.72)}
+.k-apps{gap:3px}
+.k-app{width:38px;height:36px;padding:0;border-radius:5px;display:grid;place-items:center;cursor:var(--cur-arrow);font-size:0}
+.k-app .wi{width:24px;height:24px}
+.k-app.on{background:rgba(255,255,255,.78);box-shadow:0 0 0 1px rgba(0,0,0,.035)}
+.k-app.run::after{left:16px;right:16px;bottom:1px;height:3px;border-radius:3px;background:#8a8f98}
+.k-app.on::after{left:11px;right:11px;background:var(--w-acc)}
+.k-app small{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);background:#fbfbfb;border:1px solid var(--w-line);border-radius:5px;box-shadow:0 4px 12px rgba(0,0,0,.18);padding:5px 10px;font-size:12.5px;color:var(--w-ink);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s .15s}
+.k-app:hover small{opacity:1}
+.d-clock,.os-clock{position:absolute;right:6px;top:0;bottom:0;display:flex;align-items:center}
+.k-taskbar .d-clock{margin:0}
+.w-tray{display:flex;align-items:center;gap:3px;height:36px;font-size:12px;color:var(--w-ink)}
+.w-tray>.wg{margin:0 6px}
+.w-ime{width:24px;text-align:center;font-size:14px}
+.w-sys{display:flex;align-items:center;gap:8px;height:34px;padding:0 9px;border-radius:5px}
+.w-sys .wg{width:17px;height:17px}
+.w-clock{text-align:right;line-height:1.32;padding:0 6px;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* ---------- 바탕화면 아이콘 ---------- */
+.d-icon{width:92px;padding:7px 3px 6px;font-size:13px;border-radius:4px;color:#fff;border:1px solid transparent;cursor:var(--cur-arrow)}
+.d-icon .wi{display:block;width:48px;height:48px;margin:0 auto;filter:drop-shadow(0 2px 3px rgba(0,30,80,.35))}
+.d-icon span{margin-top:3px;text-shadow:0 0 2px rgba(0,20,60,.95),0 1px 2px rgba(0,20,60,.9),0 0 7px rgba(0,20,60,.5)}
+.d-icon:hover{background:rgba(255,255,255,.17);border-color:rgba(255,255,255,.22)}
+.d-icon.sel{background:rgba(150,200,255,.42);outline:0;border-color:rgba(235,245,255,.8)}
+.d-icon.drop,.d-icon.k-drop{background:rgba(190,220,255,.5)!important;outline:0;border:1px solid #fff;border-radius:4px}
+
+/* ---------- 창 ---------- */
+.d-win,.k-dlg{border-radius:8px;border:1px solid rgba(60,70,90,.42);background:var(--w-mica);box-shadow:0 10px 24px rgba(0,0,0,.2);background-clip:padding-box}
+.k-win.on,.k-dlg,.d-win:not(.k-win){box-shadow:var(--w-shadow)}
+.k-win.max{border:0}
+.k-win.snap{border-radius:0}.k-win.max .d-win-btns b.x,.k-win.snap .d-win-btns b.x{border-top-right-radius:0}
+.d-win-title,.k-win .d-win-title,.k-win.on .d-win-title,.k-dlg .d-win-title{height:36px;box-sizing:border-box;padding:0 0 0 8px;background:var(--w-mica);color:#8b8b8b;font-size:13px;gap:0;cursor:var(--cur-arrow)}
+.k-win.on .d-win-title,.k-dlg .d-win-title,.d-win:not(.k-win) .d-win-title{background:#e6eefa;color:var(--w-ink)}
+.k-win:not(.on) .d-win-title .wi{opacity:.65}
+.w-ttl{display:flex;align-items:center;gap:8px;padding-left:4px;min-width:0;overflow:hidden;white-space:nowrap}
+.w-drag{flex:1 0 22px;align-self:stretch}
+.d-win-btns{gap:0;align-self:stretch;flex:none;margin-left:auto}
+.d-win-btns b,.d-win-btns .os-x{width:45px;height:auto;border-radius:0;cursor:var(--cur-arrow);display:grid;place-items:center}
+.d-win-btns .wg{width:15px;height:15px}
+.d-win-btns b:hover{background:rgba(0,0,0,.075)}
+.d-win-btns b.x:hover{background:#c42b1c;color:#fff}
+.d-win-btns b.x{border-top-right-radius:7px}
+/* 제목 표시줄 속 탭. 좁은 창에서는 + 와 탭 닫기를 접어 이름이 보이게 한다 */
+.k-win .d-win-title{container-type:inline-size}
+.k-tabs{display:flex;flex:0 1 auto;gap:0;padding:0;background:none;align-self:flex-end;min-width:0;height:30px}
+.k-tab,.k-tab.on{display:flex;align-items:center;gap:7px;height:30px;box-sizing:border-box;padding:0 8px 0 10px;border-radius:8px 8px 0 0;font-size:12.5px;font-weight:400;color:inherit;background:none;min-width:0;max-width:210px;flex:0 1 auto;align-self:flex-end;cursor:var(--cur-arrow)}
+.k-tab.on{background:#fcfcfc;flex:0 1 auto}
+.k-tab:not(.on):hover{background:rgba(255,255,255,.5)}
+.k-tab .k-tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.k-tabs .k-tab.on{flex-shrink:.3}.k-tabs .k-tab:not(.on)+.k-tab:not(.on){box-shadow:-1px 0 0 -0px rgba(0,0,0,.12)}
+.w-tabx{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;flex:none;margin-left:auto}
+.w-tabx .wg{width:11px;height:11px}.w-tabx:hover,.w-plus:hover{background:rgba(0,0,0,.08)}
+.w-plus{display:grid;place-items:center;width:26px;height:24px;border-radius:4px;flex:none;margin:0 2px;align-self:center}.w-plus .wg{width:12px;height:12px}
+/* 탭이 여럿이면 지금 탭의 이름을 먼저 보여 준다 */
+@container (max-width:460px){.k-tabs .k-tab:not(:only-child) .wi{display:none}.k-tabs .k-tab:not(:only-child){padding:0 7px;flex-shrink:1}.k-tabs .k-tab.on:not(:only-child){flex-shrink:.12}}
+/* 좁은 창에 탭이 넷 이상: 지금 보는 탭 이름은 읽히게, 나머지는 작게 */
+@container (max-width:460px){.k-tabs:has(.k-tab:nth-child(4)) .k-tab:not(.on){padding:0 5px;flex:0 1 auto;min-width:22px}.k-tabs:has(.k-tab:nth-child(4)) .k-tab:not(.on) .k-tt{text-overflow:clip}.k-tabs:has(.k-tab:nth-child(4)) .k-tab.on{flex:0 1 auto;flex-shrink:.3;min-width:0;max-width:150px}}
+@container (max-width:400px){.k-win .d-win-btns b{width:36px}.w-drag{flex-basis:8px}}
+@container (max-width:330px){.w-plus,.w-tabx{display:none}.w-drag{flex-basis:4px}.k-win .d-win-btns b{width:38px}}
+.k-body{background:#fff;container-type:size}
+/* 주소 줄·명령 줄 */
+.w-nav{display:flex;align-items:center;gap:2px;padding:5px 10px 5px 8px;background:#fcfcfc;flex:none;font-size:13px;height:38px;box-sizing:border-box;color:#3b3b3b}
+.w-nb{display:grid;place-items:center;width:28px;height:28px;border-radius:4px;flex:none}.w-nb .wg{width:15px;height:15px}.w-nb-fwd{opacity:.35}
+.w-nb:not(.w-nb-fwd):hover{background:var(--w-hov)}.w-nav .k-addr{margin:0 6px}.k-addr .w-nb{width:24px;height:24px;margin-right:-6px}
+.k-addr{flex:1;min-width:0;margin:0;height:28px;box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:5px;background:#f1f1f1;color:var(--w-ink);font-size:13px}
+.k-addr>span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-addr .wg{width:13px;height:13px;color:#5f5f5f}
+[data-k=win-browser] .k-addr{border-radius:14px}
+.w-find{display:flex;align-items:center;justify-content:space-between;width:132px;flex:none;height:28px;box-sizing:border-box;border-radius:5px;background:#f1f1f1;padding:0 9px;color:#757575;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.w-cmd{display:flex;align-items:center;gap:2px;height:38px;box-sizing:border-box;padding:0 8px;background:#fcfcfc;border-bottom:1px solid var(--w-line);font-size:12.5px;flex:none;overflow:hidden}
+.w-cmd b{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:4px;font-weight:400;white-space:nowrap;color:#2f2f2f;flex:none}
+.w-cmd b:hover{background:var(--w-hov)}.w-cmd .wg{width:16px;height:16px}
+.w-cmd hr{width:1px;height:20px;border:0;background:var(--w-line);margin:0 4px;flex:none}
+.w-cmd .off{opacity:.4}
+.k-tbtn{margin:0;background:none;font-size:12.5px;cursor:var(--cur-arrow)}
+.k-exp{background:#fff}
+.k-side{width:148px;background:#fff;padding:8px 6px;border-right:1px solid var(--w-line)}
+.k-side-i{display:flex;align-items:center;gap:9px;padding:0 9px;height:30px;border-radius:4px;font-size:13px;margin-bottom:1px;position:relative}
+.k-side-i .wi{width:17px;height:17px}
+.k-side-i:hover{background:var(--w-hov)}.k-side-i.on{background:#e8e8e8;font-weight:400}
+.k-side-i.on::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--w-acc)}
+.k-list{padding:10px 12px;gap:6px;align-items:flex-start;overflow:hidden auto}
+.k-file{width:98px;padding:8px 4px 6px;border-radius:4px;font-size:12.5px;border:1px solid transparent}
+.k-file .wi{width:46px;height:46px;margin:0 auto 5px}
+.k-file:hover{background:#e9f3fc}.k-file.sel{background:var(--w-sel);outline:0;border-color:#9accf5}
+.k-file em{color:#6b6b6b;font-size:12px;line-height:1.3;word-break:keep-all}
+.k-empty{color:#6b6b6b;font-size:13px;width:100%;text-align:center;padding-top:22px}
+.k-box{border:1px solid var(--w-acc);background:rgba(0,103,192,.18)}
+.k-drop{background:#cfe6fb!important;outline:0;box-shadow:inset 0 0 0 1px var(--w-acc)}.k-desk.k-drop-desk{box-shadow:inset 0 0 0 2px rgba(0,103,192,.55)}
+.k-ghost{background:none;outline:0;opacity:1;font-size:12px;padding:0}.k-ghost .wi{width:46px;height:46px;margin:0 auto 5px;opacity:.75;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
+.k-ghost span{display:inline-block;max-width:150px;margin:0 -25px;padding:3px 9px;border-radius:4px;background:#fbfbfb;border:1px solid var(--w-line);box-shadow:0 3px 8px rgba(0,0,0,.18);line-height:1.3;word-break:keep-all}
+.w-status{display:flex;align-items:center;gap:0;height:25px;flex:none;padding:0 12px;background:#f8f8f8;border-top:1px solid var(--w-line);font-size:12px;color:#5c5c5c}
+.w-status span+span{margin-left:14px;padding-left:14px;border-left:1px solid var(--w-line)}.w-status span:nth-child(2){margin-left:auto}
+/* 키가 작은 탐색기: 왼쪽 목록이 아래 줄과 겹치지 않게 촘촘히 */
+@container (max-height:300px){.k-side{padding:5px 6px}.k-side-i{height:26px}.k-list{padding:6px 12px;gap:3px 6px}.k-file{padding:5px 4px 4px}}
+@container (max-height:270px){.k-exp~.w-status{display:none}}
+@container (max-height:236px){.w-cmd:not(:has(.k-tbtn)),.w-status{display:none}}
+@container (max-width:480px){.w-find,.w-cmd b:not(.k-tbtn):nth-last-child(-n+3),.w-cmd hr:last-of-type{display:none}}
+@container (max-width:400px){.w-status span:nth-child(n+3){display:none}}
+/* 메모장 */
+.k-menubar{position:relative;background:#fcfcfc;border-bottom:1px solid var(--w-line);padding:3px 8px;font-size:13px;gap:2px}
+.k-menubar span{padding:4px 11px;border-radius:4px}.k-menubar span:hover,.w-gear:hover{background:var(--w-hov)}
+.w-gear{display:grid;place-items:center;width:30px;height:26px;border-radius:4px;margin-left:auto;align-self:center}.w-gear .wg{width:16px;height:16px;color:#3b3b3b}
+.k-text,.k-ta{font-size:15px;color:var(--w-ink)}.k-text:not(.dense){padding:9px 16px}.k-ta{padding:8px 16px}
+.k-sel .ch.on{background:#0078d7}.k-ta::selection{background:#0078d7;color:#fff}
+.k-sel .k-caret{background:#000;width:1.5px}
+/* 브라우저 */
+.k-page{padding:10px 22px}.k-page h4{font-family:inherit;font-weight:700;font-size:20px;letter-spacing:-.4px;margin:6px 0 8px}.k-page:empty{display:none}
+.k-page:has(.k-quote.dense){padding:4px 20px}.k-page:has(.k-quote.dense) h4{font-size:18px;margin:4px 0 7px}/* 긴 안내문의 마지막 줄까지 보이게 */
+.k-page u{color:#0a58b5}
+.k-dlbar{position:absolute;right:12px;top:80px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;min-width:220px;background:#fbfbfb;border:1px solid var(--w-line);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.2);padding:10px 14px 12px;font-size:12.5px;line-height:1.45}
+.k-dlbar small{grid-column:1/-1;font-size:13px;font-weight:700}.k-dlbar .wi{width:32px;height:32px}
+
+/* 오류 창 */
+.k-err{background:#fff;flex:1;gap:18px;padding:22px 24px;align-items:flex-start;font-size:14px;line-height:1.65}
+.k-err>b{font-size:0;padding-top:2px}.k-err-h{font-size:17px;font-weight:600}.k-err code{font-family:Consolas,monospace;font-size:14px;background:#f1f1f1}.k-err small{font-size:12.5px;color:#5c5c5c}
+/* 질문 게시판 (웹 페이지) */
+.k-board{padding:10px 22px 14px;gap:9px}
+.k-board-h{font-size:18px;font-weight:700;letter-spacing:-.3px;padding-bottom:8px;border-bottom:1px solid #e3e6ea}.k-board-h small{font-size:13px;font-weight:400;color:#6b6b6b}
+.k-board-box,.k-board-box.on{border:1px solid #c3c9d1;border-radius:6px;background:#fff;padding:10px 12px;font-size:14px;color:#757575}
+.k-board-box:hover{border-color:#8f98a4}.k-board-box.on{border-color:var(--w-acc);box-shadow:0 0 0 1px var(--w-acc);color:var(--w-ink)}
+.k-shot,.k-shot.ok{display:inline-flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;font-size:12.5px;color:#4a4a4a}
+.w-mini{display:block;position:relative;width:148px;height:74px;border-radius:4px;border:1px solid rgba(0,0,0,.22);background:var(--wall) center/cover}
+.k-shot.ok .w-mini{background:linear-gradient(#e6eefa 0 14px,#fff 14px)}
+.w-mini::before,.w-mini::after{content:'';position:absolute;display:none}.k-shot.ok .w-mini::before,.k-shot.ok .w-mini::after{display:block}
+.w-mini::before{left:46px;top:27px;width:78px;height:6px;border-radius:2px;background:#3f3f3f;box-shadow:0 12px 0 -1px #a9a9a9,-6px 22px 0 -1px #c9c9c9}
+.w-mini::after{right:5px;top:3px;width:7px;height:7px;background:linear-gradient(45deg,transparent 44%,#444 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#444 44% 56%,transparent 56%)}
+.w-mini .wi{position:absolute;left:14px;top:27px}
+/* 전체 화면 영상 */
+.k-win.full{background:#050a18}
+.k-video{position:relative;font-size:24px;font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.7);background:radial-gradient(circle 330px at 82% 128%,#4aa3ea 0,#1f6fc0 45%,#0d3f80 80%,#0a2c5c 94%,rgba(96,176,255,.5) 97%,rgba(80,160,255,.16) 104%,transparent 122%),
+  radial-gradient(1.6px 1.6px at 12% 22%,#fff,transparent),radial-gradient(1.2px 1.2px at 23% 61%,#cfe2ff,transparent),radial-gradient(1.4px 1.4px at 34% 14%,#fff,transparent),radial-gradient(1px 1px at 41% 79%,#fff,transparent),radial-gradient(1.8px 1.8px at 57% 18%,#ffe9c9,transparent),radial-gradient(1.1px 1.1px at 66% 36%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 11%,#fff,transparent),radial-gradient(1.2px 1.2px at 91% 29%,#d5e6ff,transparent),radial-gradient(1.1px 1.1px at 7% 84%,#fff,transparent),radial-gradient(1.3px 1.3px at 17% 41%,#fff,transparent),radial-gradient(1px 1px at 49% 47%,#fff,transparent),radial-gradient(1.2px 1.2px at 71% 57%,#fff,transparent),radial-gradient(1px 1px at 29% 90%,#fff,transparent),
+  radial-gradient(ellipse 60% 70% at 24% 26%,rgba(96,72,190,.5),transparent 70%),radial-gradient(ellipse 50% 60% at 60% 8%,rgba(28,96,170,.45),transparent 70%),#050a18}
+.k-video small{display:inline-block;margin-top:4px;font-size:14px;font-weight:400;color:#d7e0ee}
+.k-video::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#e33 0 38%,rgba(255,255,255,.3) 38%)}
+
+/* ---------- 메뉴 ---------- */
+.d-menu{border-radius:8px;border:1px solid rgba(0,0,0,.12);background:rgba(249,249,249,.985);box-shadow:0 10px 26px rgba(0,0,0,.24);padding:4px;font-size:13.5px;width:196px}
+.d-menu>div:not(.d-sub){padding:0 11px;height:32px;align-items:center;border-radius:4px;justify-content:flex-start;gap:11px}
+.d-menu>div:not(.d-sub)>em{margin-left:auto}
+.d-menu>div:not(.d-sub):hover{background:rgba(0,0,0,.055)}
+.d-menu hr{border-top:1px solid var(--w-line);margin:4px 0}
+.d-menu .wg{color:#3a3a3a}
+.d-menu [data-m=openf] .wg{--g:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 9h-8a4 4 0 0 0-4 4v23a4 4 0 0 0 4 4h23a4 4 0 0 0 4-4v-8M28 7h13v13M40 8L23 25'/%3E%3C/g%3E%3C/svg%3E")}
+/* 파일 메뉴 맨 위의 그림 단추 줄 */
+.w-acts{display:flex;gap:2px;padding:1px}.k-menu:has(.w-acts){width:auto;min-width:196px}
+.w-acts>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:62px;padding:8px 6px 6px;border-radius:4px;font-size:12px;white-space:nowrap}
+.w-acts>div:hover{background:rgba(0,0,0,.055)}
+
+/* ---------- 저장 창·단추 ---------- */
+.k-dlg{background:#fff}.k-dlg.kb{height:331px}.k-dlg.kb .k-where{padding:6px 14px}.k-dlg.kb .k-list{padding:4px 12px}.k-dlg.kb .k-file{padding:5px 4px 4px}.k-dlg.kb .k-dlg-btns{padding:8px 14px}/* 작업 표시줄을 덮지 않게 */
+.k-where{background:#fcfcfc;border-bottom:1px solid var(--w-line);font-size:14px;padding:8px 14px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.k-where b{flex:1;display:flex;align-items:center;gap:8px;height:30px;box-sizing:border-box;padding:0 10px;border:1px solid var(--w-line);border-bottom-color:#868686;border-radius:4px;background:#fff;font-size:14px}
+.k-name{padding:5px 14px;font-size:13px;gap:12px}.k-name input,.w-type span{flex:1;height:30px;box-sizing:border-box;font-size:14px;padding:0 9px;border:1px solid #d6d6d6;border-bottom:1px solid #868686;border-radius:4px;background:#fff;color:var(--w-ink)}
+.k-name input:focus{outline:0;border-bottom:2px solid var(--w-acc)}
+.w-type span{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.k-dlg-btns{background:var(--w-mica);border-top:1px solid var(--w-line);padding:10px 14px;margin-top:5px}
+.k-btn{min-width:96px;box-sizing:border-box;text-align:center;padding:6px 18px;border-radius:4px;background:#fdfdfd;border:1px solid #d1d1d1;border-bottom-color:#b8b8b8;font-size:13.5px;cursor:var(--cur-arrow)}
+.k-btn:hover{background:#f5f5f5}.k-btn.main{background:var(--w-acc);border-color:var(--w-acc);color:#fff}.k-btn.main:hover{background:#1a76c6}
+
+/* ---------- 알림 ---------- */
+.k-toast,.k-toast.r{left:auto;right:12px;bottom:52px;max-width:360px;min-width:230px;background:rgba(250,250,250,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--w-ink);border:1px solid rgba(0,0,0,.12);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.22);padding:9px 16px 11px 14px;font-size:13.5px;line-height:1.4}
+.k-toast small{display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:12px;color:#5c5c5c}.k-toast small>i{width:15px;height:15px}
+.k-toast>span{display:block;word-break:keep-all}
+
+/* ---------- 창 붙이기 미리 보기 ---------- */
+.k-snapprev{z-index:45;border:0;border-radius:0;background:none;box-shadow:none}
+.k-snapprev::before{content:'';position:absolute;inset:7px;border-radius:8px;border:1px solid rgba(255,255,255,.75);background:rgba(214,230,248,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(0,30,80,.25)}
+
+/* ---------- Alt + Tab ---------- */
+.k-switch{background:rgba(238,242,248,.9);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid rgba(255,255,255,.65);border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.14),0 20px 46px rgba(0,0,0,.4);padding:12px 18px 18px}
+.k-switch-cap{color:#444;font-size:13px;margin-bottom:10px;white-space:nowrap}
+.k-switch-row{gap:12px;justify-content:center}
+.k-sw{text-align:left;width:auto;height:auto;display:block;padding:0 7px 7px;border-radius:8px;background:none;outline:0;cursor:var(--cur-arrow)}
+.k-sw:hover{background:rgba(0,0,0,.05)}
+.k-sw.on{background:#fbfcfe;box-shadow:0 0 0 3px var(--w-acc)}
+.k-sw>b{display:flex;align-items:center;gap:7px;height:32px;padding:0 3px;font-size:12.5px;text-align:left}.k-sw>b .wi{width:16px;height:16px}
+.k-sw>b span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-thumb{display:block;position:relative;overflow:hidden;border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.16);background:#fff;pointer-events:none}
+.w-thumb b{font-size:inherit}.w-thumb .k-win{display:flex!important;box-shadow:none;border-radius:0;border:0}
+
+/* ---------- 화면 캡처 (Win + Shift + S) ---------- */
+.k-snip{background:rgba(0,0,0,.42);overflow:hidden}
+.k-snip:has(.k-sniprect[style*=block]){background:none}
+.k-sniprect{border:0;background:none;box-shadow:0 0 0 1.5px #fff,0 0 0 2000px rgba(0,0,0,.42)}
+.k-snipbar{display:flex;align-items:center;gap:10px;height:44px;box-sizing:border-box;padding:0 6px 0 10px;border-radius:8px;background:#f9f9f9;border:1px solid rgba(0,0,0,.14);box-shadow:0 8px 22px rgba(0,0,0,.35);font-size:13.5px;cursor:var(--cur-arrow)}
+.w-mode{width:30px;height:30px;border-radius:5px;background:#e9e9e9;position:relative}.w-mode::before{content:'';position:absolute;inset:8px 7px;border:1.5px dashed #1b1b1b;border-radius:2px}.w-mode::after{content:'';position:absolute;left:9px;right:9px;bottom:1px;height:2.5px;border-radius:2px;background:var(--w-acc)}
+.w-snipx{display:grid;place-items:center;width:32px;height:32px;border-radius:5px;margin-left:4px;position:relative}.w-snipx::before{content:'';position:absolute;left:-6px;top:6px;bottom:6px;width:1px;background:var(--w-line)}.w-snipx .wg{width:14px;height:14px}
+.w-snipx:hover{background:#c42b1c;color:#fff}
+
+/* ---------- 화면 키보드 (윈도우 11 터치 키보드) ---------- */
+.k-kbpanel{background:#e4e8ee;border-top-color:#d3d8e0}
+.k-kbpanel .kb-key{border-radius:5px;background:#fdfdfd;border:1px solid rgba(0,0,0,.07);border-bottom:1.5px solid rgba(0,0,0,.24);box-shadow:none;color:#1b1b1b;font-size:13px!important;gap:1px;letter-spacing:-.2px;cursor:var(--cur-arrow);transition:background .08s}
+.k-kbpanel .kb-key small{font-size:12px;color:#6f6f6f}.k-kbpanel [data-k=key-CapsLock]{font-size:12px!important;letter-spacing:-.4px}
+.k-kbpanel .kb-key:hover{background:#f1f4f8}
+.k-kbpanel .kb-key.press{background:#d5dbe3;transform:none;border-bottom-color:rgba(0,0,0,.1)}
+.k-kbpanel .kb-key.on{background:var(--w-acc);border-color:#005ba8;border-bottom-color:#003f75;box-shadow:none;color:#fff;font-weight:600}
+.w-win{display:inline-block;width:11px;height:11px;margin-right:3px;background:linear-gradient(currentColor 0 0) 0 0/5px 5px,linear-gradient(currentColor 0 0) 100% 0/5px 5px,linear-gradient(currentColor 0 0) 0 100%/5px 5px,linear-gradient(currentColor 0 0) 100% 100%/5px 5px;background-repeat:no-repeat}
+.k-kbnow{background:#fdfdfd;border:1px solid rgba(0,0,0,.08);border-radius:6px;box-shadow:none;font-size:20px;font-weight:600;min-height:42px;padding:6px 12px;color:#1b1b1b}.k-kbnow .k-q{color:#8b8b8b}
+.k-kbtip{font-size:12.5px;color:#4d4d4d;margin-top:7px;line-height:1.5}.k-kbtip .k-on{background:var(--w-acc);color:#fff;padding:1px 6px;font-weight:600}
+.k-full{margin-top:7px;padding:6px 10px;border-radius:5px;background:var(--w-acc);border:1px solid #005ba8;border-bottom-color:#003f75;box-shadow:none;font-size:13px;font-weight:600;cursor:var(--cur-arrow)}.k-full small{font-size:12px;opacity:.95}
+.k-full:hover{background:#1a76c6;filter:none}.k-full.on{background:#0f7b4f;border-color:#0a6540;box-shadow:none}
+
+/* ---------- 스크롤 막대: 가늘고 둥글게 ---------- */
+.k-desk ::-webkit-scrollbar{width:13px;height:13px}
+.k-desk ::-webkit-scrollbar-thumb{background:#8c8c8c;border:5px solid transparent;border-radius:8px;background-clip:content-box}
+.k-desk ::-webkit-scrollbar-thumb:hover{background:#5f5f5f;border-width:3.5px;background-clip:content-box}
+
+/* ---------- 힌트 테두리: 창 끝에서 잘리지 않게 안쪽으로 ---------- */
+.k-desk .d-win-title.hint-glow,.k-desk .d-win-btns .hint-glow,.k-desk .k-tab.hint-glow,.k-desk .k-menubar .hint-glow{outline-width:3px!important;outline-offset:-3px;border-radius:4px}
+.k-desk .d-win-title.hint-glow{border-radius:7px 7px 0 0}.k-desk .k-tab.hint-glow{border-radius:7px 7px 0 0}
+.k-desk .ch.hint-glow{outline-width:3px!important;outline-offset:0;border-radius:2px}
+.k-desk .k-app.hint-glow{outline-width:3px!important;outline-offset:0}
+.k-desk .k-side-i.hint-glow,.k-desk .k-file.hint-glow{outline-width:3px!important;outline-offset:0}
+/* 저장 안 한 글: 탭의 × 자리에 점 (가리키면 다시 ×) */
+.w-tabx.dirty:not(:hover) .wg{display:none}.w-tabx.dirty:not(:hover)::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+/* 메모장 메뉴 오른쪽의 단축키 */
+.w-key{margin-left:auto;padding-left:28px;color:#6b6b6b;font-size:12px;font-style:normal}.k-menu:has(.w-key){width:auto;min-width:250px}
+/* 작업 표시줄: 랜선은 꽂혔는데 인터넷이 없음 */
+.w-netbad{position:relative;display:grid}.k-desk i.os-bdg{position:absolute;right:-5px;bottom:-4px;width:13px;height:13px;background-position:center;background-size:contain;background-repeat:no-repeat}
+@media (forced-colors:active){.w-tabx.dirty:not(:hover)::before{forced-color-adjust:none;background:CanvasText}}

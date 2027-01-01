@@ -8,7 +8,11 @@
 <meta name="description" content="컴퓨터 고장났어요? 정말 고장일까요? 출동하며 익히는 컴퓨터 기초 게임">
 <link rel="preload" href="fonts/Jua-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/GowunDodum-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/win11.css?v=41">
+<link rel="stylesheet" href="css/win-os.css?v=41">
+<link rel="stylesheet" href="css/win-train.css?v=41">
+<link rel="stylesheet" href="css/scene3d.css?v=41">
 </head>
 <body>
 <div id="wrap">
@@ -72,7 +76,7 @@
         </div>
       </div>
       <div class="card call-card" id="m-call"></div>
-      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div class="netpath" id="m-path"></div><div class="tri" id="m-tri"></div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.</div></div></div>
+      <div class="card look-card"><div class="title h3" id="m-looks-h">🔍 살펴본 것</div><div class="netpath" id="m-path"></div><div class="tri" id="m-tri"></div><div id="m-looks" class="looks"><div class="muted">마우스를 물건 위에 올리면 살펴볼 수 있어요.<br>빈 곳을 끌면 <b>돌려 보고</b>, 휠을 굴리면 <b>가까이</b> 볼 수 있어요.</div></div></div>
       <div class="toolbar">
         <button class="chip tool on" id="t-front">🖥️ 앞에서 보기</button>
         <button class="chip tool" id="t-back">🔌 뒤에서 보기</button>
@@ -130,46 +134,48 @@
         <div class="os-monitor">
           <div class="os-screen" id="os-screen">
             <div class="os-icons">
-              <div class="os-icon"><span style="background:#FFC4BC"></span>내 PC</div>
-              <div class="os-icon"><span style="background:#BFE6D6"></span>휴지통</div>
-              <div class="os-icon doc-only"><span style="background:#F8E3A3"></span><b id="os-docname">감상문</b></div>
-              <div class="os-icon net-only os-bricon" id="os-bricon" title="두 번 빠르게 눌러 열기"><span style="background:#BCD9F2">🌐</span>브라우저</div>
+              <div class="os-icon"><i class="wi wi-pc"></i><span>내 PC</span></div>
+              <div class="os-icon"><i class="wi wi-trash"></i><span>휴지통</span></div>
+              <div class="os-icon doc-only"><i class="wi wi-txt"></i><b id="os-docname">감상문</b></div>
+              <div class="os-icon net-only os-bricon" id="os-bricon" title="두 번 빠르게 눌러 열기"><i class="wi wi-browser"></i><span>브라우저</span></div>
             </div>
-            <div class="os-browser net-only" id="os-browser">
-              <div class="os-win-title"><span id="os-btitle">브라우저</span><span><span class="muted">— ▢</span> <button class="os-x" id="os-bclose" title="브라우저 닫기">✕</button></span></div>
-              <div class="os-bbar"><button class="os-reload" id="os-reload" title="새로고침 (F5)">↻</button><div class="os-url" id="os-url"></div></div>
+            <div class="os-browser d-win net-only" id="os-browser">
+              <div class="d-win-title"><span class="k-tab on"><i class="os-fav" id="os-bfav"></i><em class="k-tt" id="os-btitle">브라우저</em><b class="w-tabx" data-x="tabx" title="탭 닫기"><i class="wg wg-close"></i></b></span><b class="w-plus" data-x="tab" title="새 탭"><i class="wg wg-plus"></i></b><i class="w-drag"></i><span class="d-win-btns"><b data-x="win" title="최소화"><i class="wg wg-min"></i></b><b data-x="win" title="최대화"><i class="wg wg-max"></i></b><button class="os-x" id="os-bclose" title="브라우저 닫기"><i class="wg wg-close"></i></button></span></div>
+              <div class="w-nav os-nav"><b class="os-nb off" data-x="nav" title="뒤로"><i class="wg wg-back"></i></b><b class="os-nb off" data-x="nav" title="앞으로"><i class="wg wg-fwd"></i></b><button class="os-reload" id="os-reload" title="새로고침 (F5)"><i class="wg wg-reload"></i></button><div class="k-addr" data-x="addr"><i class="wg wg-lock"></i><span id="os-url"></span><i class="wg wg-star"></i></div><b class="os-nb" data-x="more" title="더 보기"><i class="wg wg-more"></i></b></div>
               <div class="os-marks" id="os-marks"></div>
               <div class="os-page" id="os-page"></div>
             </div>
             <div class="os-netfly" id="os-netfly">
               <div class="title">네트워크</div>
+              <div class="os-togs" id="os-togs"><button class="os-tog" id="os-twifi"><span><i class="wg wg-wifi"></i></span>와이파이</button><button class="os-tog" id="os-tair"><span><i class="wg wg-plane"></i></span>비행기 모드</button></div>
               <div class="os-netstat" id="os-netstat"></div>
               <div id="os-wlist"></div>
-              <div class="os-togs" id="os-togs"><button class="os-tog" id="os-twifi">📶<br>와이파이</button><button class="os-tog" id="os-tair">✈️<br>비행기 모드</button></div>
             </div>
-            <div class="os-win" id="os-doc">
-              <div class="os-win-title"><span id="os-doctitle">감상문.txt — 메모장</span><span>— ▢ ✕</span></div>
-              <div class="os-win-menu"><button id="os-save">💾 저장</button><span class="muted">Ctrl+S 로도 저장돼요</span></div>
+            <div class="os-win d-win" id="os-doc">
+              <div class="d-win-title"><span class="k-tab on"><i class="wi wi-note"></i><em class="k-tt" id="os-doctitle">감상문.txt</em><b class="w-tabx" data-x="win" title="탭 닫기"><i class="wg wg-close"></i></b></span><b class="w-plus" data-x="tab" title="새 탭"><i class="wg wg-plus"></i></b><i class="w-drag"></i><span class="d-win-btns"><b data-x="win" title="최소화"><i class="wg wg-min"></i></b><b data-x="win" title="최대화"><i class="wg wg-max"></i></b><b class="x" data-x="win" title="닫기"><i class="wg wg-close"></i></b></span></div>
+              <div class="k-menubar os-mb"><span data-x="file">파일</span><span data-x="menu">편집</span><span data-x="menu">보기</span><hr><button id="os-save"><i class="wg wg-save"></i>저장</button><em class="os-tipline">Ctrl+S 로도 저장돼요</em></div>
               <div class="os-win-body">오늘 과학 시간에 본 영상 감상문<br><br>물이 끓는 온도는 높은 산에서 더 낮아진다는 게 신기했다. 다음 시간에는…</div>
+              <div class="w-status"><span>61자</span><span>100%</span><span>Windows (CRLF)</span><span>UTF-8</span></div>
             </div>
             <div class="os-start" id="os-start">
-              <div class="os-start-user">🧑‍🎓 학생</div>
-              <div class="os-start-apps"><span>📝 메모장</span><span class="os-app" id="os-sbrowser">🌐 브라우저</span><span>🧮 계산기</span><span>🎨 그림판</span></div>
-              <div class="os-start-foot"><button id="os-power" class="os-power">⏻ 전원</button></div>
+              <div class="os-sfind" data-x="find"><i class="wg wg-search"></i>앱, 설정 및 문서 검색</div>
+              <div class="os-sh">고정됨</div>
+              <div class="os-start-apps"><span data-x="app"><i class="wi wi-note"></i>메모장</span><span class="os-app" id="os-sbrowser"><i class="wi wi-browser"></i>브라우저</span><span data-x="app"><i class="wi wi-calc"></i>계산기</span><span data-x="app"><i class="wi wi-paint"></i>그림판</span></div>
+              <div class="os-start-foot"><div class="os-start-user"><i class="wi wi-user"></i>학생</div><button id="os-power" class="os-power" aria-label="전원"><i class="wg wg-power"></i><small>전원</small></button></div>
               <div class="os-power-menu" id="os-power-menu">
-                <button data-os="sleepMenu">🌙 절전</button>
-                <button data-os="restart">🔁 다시 시작</button>
-                <button data-os="shutdown">⏻ 시스템 종료</button>
+                <button data-os="sleepMenu"><i class="wg wg-sleep"></i>절전</button>
+                <button data-os="restart"><i class="wg wg-restart"></i>다시 시작</button>
+                <button data-os="shutdown"><i class="wg wg-power"></i>시스템 종료</button>
               </div>
             </div>
             <div class="os-dialog" id="os-dialog">
-              <div class="title">메모장</div>
-              <p>감상문.txt 의 변경 내용을 저장할까요?</p>
-              <div class="row"><button data-dlg="save">저장</button><button data-dlg="nosave">저장 안 함</button><button data-dlg="cancel">취소</button></div>
+              <div class="os-dlg-in"><div class="title">메모장</div>
+              <p>감상문.txt 의 변경 내용을 저장할까요?</p></div>
+              <div class="row"><button class="k-btn main" data-dlg="save">저장</button><button class="k-btn" data-dlg="nosave">저장 안 함</button><button class="k-btn" data-dlg="cancel">취소</button></div>
             </div>
-            <div class="os-taskbar"><div class="os-tbl"><button class="os-startbtn" id="os-startbtn"><span></span>시작</button><button class="os-tbapp net-only" id="os-tbrowser" title="브라우저">🌐</button></div>
-              <div class="os-tbr"><button class="os-neticon net-only" id="os-neticon"></button><span class="os-clock">🔊 3:20</span></div></div>
-            <div class="os-black" id="os-black">끄는 중…</div>
+            <div class="os-taskbar"><div class="os-tbl"><button class="os-startbtn" id="os-startbtn" title="시작"><i class="wi wi-start"></i></button><button class="os-tbapp k-app run net-only" id="os-tbrowser" aria-label="브라우저"><i class="wi wi-browser"></i><small>브라우저</small></button><button class="os-tbapp k-app run open" id="os-tnote" data-x="tnote" aria-label="메모장"><i class="wi wi-note"></i><small>메모장</small></button></div>
+              <div class="os-tbr"><span class="os-clock" id="os-tray"></span></div></div>
+            <div class="os-black" id="os-black"><i class="os-spin"><b></b><b></b><b></b><b></b><b></b><b></b></i>끄는 중…</div>
           </div>
           <div class="os-stand"></div>
         </div>
@@ -197,15 +203,45 @@
     <div id="toast"></div>
   </div>
 </div>
-<script src="js/iso.js?v=40"></script>
-<script src="js/sim.js?v=40"></script>
-<script src="js/missions.js?v=40"></script>
-<script src="js/art.js?v=40"></script>
-<script src="js/sound.js?v=40"></script>
-<script src="js/screens.js?v=40"></script>
-<script src="js/train.js?v=40"></script>
-<script src="js/desk.js?v=40"></script>
-<script src="js/mission.js?v=40"></script>
-<script src="js/main.js?v=40"></script>
+<script>
+// 인터넷이 느려 3D 파일을 하나라도 못 받으면 평면 그림으로 연다
+addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') window.NO3D = true; }, true);
+window.goFlat = () => location.replace(location.pathname + (location.search ? location.search + '&flat' : '?flat'));
+</script>
+<script src="js/iso.js?v=41"></script>
+<script src="js/sim.js?v=41"></script>
+<script src="js/missions.js?v=41"></script>
+<script src="js/art.js?v=41"></script>
+<script src="js/sound.js?v=41"></script>
+<script src="js/screens.js?v=41"></script>
+<script src="js/winui.js?v=41"></script>
+<script src="js/train.js?v=41"></script>
+<script src="js/desk.js?v=41"></script>
+<script src="lib/three-kit.js?v=41"></script>
+<script src="lib/env.js?v=41"></script>
+<script src="lib/room.js?v=41"></script>
+<script src="parts/conn.js?v=41"></script>
+<script src="parts/desk.js?v=41"></script>
+<script src="parts/tower.js?v=41"></script>
+<script src="parts/monitor.js?v=41"></script>
+<script src="parts/input.js?v=41"></script>
+<script src="parts/cables.js?v=41"></script>
+<script src="parts/net.js?v=41"></script>
+<script src="parts/screen.js?v=41"></script>
+<script src="parts/m-clip.js?v=41"></script>
+<script src="parts/m-rush.js?v=41"></script>
+<script src="parts/map.js?v=41"></script>
+<script src="js/room3d.js?v=41"></script>
+<script src="js/map3d.js?v=41"></script>
+<script src="js/scene3d.js?v=41"></script>
+<script>
+// 3D 를 못 그리는 컴퓨터에서는 평면 그림으로 바꿔 보여 준다 (주소 끝에 ?flat 을 붙여도 된다)
+window.STAGE = { sc: 1, W: 1280, dx: 0, sh: 0 };
+window.V3_ON = !!(!window.NO3D && window.S3 && S3.init && !/[?&]flat/.test(location.search) && S3.init(document.getElementById('stage')));
+if (V3_ON) document.documentElement.classList.add('v3');
+document.write(V3_ON ? '<script src="js/view3d.js?v=41"><\/script><script src="js/mission.js?v=41"><\/script>' : '<script src="js/mission2d.js?v=41"><\/script>');
+</script>
+<script>if (V3_ON && window.NO3D) goFlat();</script>
+<script src="js/main.js?v=41"></script>
 </body>
 </html>

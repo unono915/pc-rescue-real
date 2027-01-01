@@ -17,13 +17,14 @@
   <table>
     <thead><tr><th>무엇</th><th>어디에 있나요</th><th>조건</th></tr></thead>
     <tbody>
-      <tr><td><b>학습 내용과 그림</b><br>출동 이야기·의뢰 대사·힌트·기억하기·훈련 안내 같은 화면의 글, 출동 구성, 책상·컴퓨터·지도 그림, 안내 문서의 글</td>
-        <td><code>js/missions.js</code>의 출동 데이터, 다른 스크립트와 <code>index.html</code> 속 화면 글, <code>js/art.js</code>·<code>js/screens.js</code>(그림), <code>design/</code>, <code>README.md</code>, 이 안내 페이지들</td>
+      <tr><td><b>학습 내용과 그림</b><br>출동 이야기·의뢰 대사·힌트·기억하기·훈련 안내 같은 화면의 글, 출동 구성, 책상·컴퓨터·지도 그림과 3D 모형, 안내 문서의 글</td>
+        <td><code>js/missions.js</code>의 출동 데이터, 다른 스크립트와 <code>index.html</code> 속 화면 글, <code>js/art.js</code>·<code>js/screens.js</code>·<code>js/winui.js</code>·<code>parts/</code>·<code>lib/room.js</code>·<code>lib/env.js</code>(그림과 모형), <code>design/</code>, <code>README.md</code>, 이 안내 페이지들</td>
         <td class="nw"><b>CC BY-NC-SA 4.0</b><br><a href="LICENSE-CONTENT.txt">원문</a></td></tr>
-      <tr><td><b>게임을 돌리는 코드</b><br>판정·화면 전환·조작 처리 스크립트, 스타일, HTML 구조, 글꼴 줄이기 도구</td>
+      <tr><td><b>게임을 돌리는 코드</b><br>판정·화면 전환·조작 처리 스크립트, 스타일, HTML 구조, 글꼴 줄이기·방 만들기 도구</td>
         <td><code>js/</code>의 코드(그림 파일 제외), <code>css/</code>, <code>index.html</code>의 구조, <code>tools/</code></td>
         <td class="nw"><b>MIT</b><br><a href="LICENSE-CODE.txt">원문</a></td></tr>
       <tr><td>글꼴</td><td><code>fonts/</code></td><td class="nw">SIL OFL 1.1<br>(아래 표)</td></tr>
+      <tr><td>three.js 0.186.1<br>(3D 를 그리는 공개 프로그램, © 2010-2026 three.js authors)</td><td><code>lib/three-kit.js</code> 안에 묶여 있음</td><td class="nw"><b>MIT</b><br><a href="lib/LICENSE-three.txt">원문과 고지</a></td></tr>
     </tbody>
   </table>
   <p>한 파일에 둘이 섞여 있으면(예: <code>js/missions.js</code>, <code>index.html</code>) 파일 맨 위에 어느 부분이 어떤 조건인지 적어 두었어요. 코드 파일 안에 들어 있어도 학습 내용 글은 CC BY-NC-SA 4.0 이에요.</p>
@@ -61,7 +62,8 @@
 
   <h2>그 밖의 것</h2>
   <ul>
-    <li>책상·컴퓨터·지도 그림은 모두 코드로 직접 그렸어요. 효과음도 소리 파일 없이 코드로 만들어요.</li>
+    <li>책상·컴퓨터·지도 그림과 3D 모형은 모두 코드로 직접 만들었어요. 컴퓨터실의 햇빛과 그늘은 직접 만든 방에서 미리 계산해 그림으로 담았어요. 효과음도 소리 파일 없이 코드로 만들어요.</li>
+    <li>컴퓨터 화면은 학교에서 쓰는 윈도우 11 과 비슷하게 보이도록 직접 그린 연습용 화면이에요. Windows 와 그 로고는 Microsoft 의 상표이고, 이 게임은 Microsoft 와 관계가 없어요.</li>
     <li>화면의 이모지(😀 같은 그림 글자)는 게임에 들어 있지 않고, 쓰는 기기의 글꼴로 그려져요.</li>
     <li>게임 속 학교·사이트·와이파이 이름(하나중학교, 꿈터 도서관 등)과 학생 이름은 모두 지어낸 것이에요.</li>
     <li>게임 기록이 어디에 저장되고 어떻게 지우는지는 <a href="privacy.html">개인정보 처리방침</a>에 있어요.</li>

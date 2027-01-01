@@ -24,7 +24,7 @@
     [['Tab', 'Tab', 1.5], ...'QWERTYUIOP'.split('').map(L), ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5]],
     [['CapsLock', 'Caps Lock', 1.8], ...'ASDFGHJKL'.split('').map(L), ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter ↵', 2.2]],
     [['ShiftLeft', 'Shift', 1.9], ...'ZXCVBNM'.split('').map(L), ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 1.1], ['ArrowUp', '↑', 1], [null, '', 1]],
-    [['ControlLeft', 'Ctrl', 1.5], ['MetaLeft', '⊞ Win', 1.3], ['AltLeft', 'Alt', 1.3], ['Lang2', '한자', 1.1], ['Space', 'Space', 4.5], ['Lang1', '한/영', 1.3], ['ControlRight', 'Ctrl', 1], ['ArrowLeft', '←', 1], ['ArrowDown', '↓', 1], ['ArrowRight', '→', 1]]
+    [['ControlLeft', 'Ctrl', 1.5], ['MetaLeft', '<i class="w-win"></i>Win', 1.3], ['AltLeft', 'Alt', 1.3], ['Lang2', '한자', 1.1], ['Space', 'Space', 4.5], ['Lang1', '한/영', 1.3], ['ControlRight', 'Ctrl', 1], ['ArrowLeft', '←', 1], ['ArrowDown', '↓', 1], ['ArrowRight', '→', 1]]
   ];
   const MOD = { ControlLeft: 'ctrl', ControlRight: 'ctrl', AltLeft: 'alt', AltRight: 'alt', ShiftLeft: 'shift', ShiftRight: 'shift', MetaLeft: 'win', MetaRight: 'win' };
   const MODKEY = { ctrl: 'ControlLeft', alt: 'AltLeft', shift: 'ShiftLeft', win: 'MetaLeft' };
@@ -43,11 +43,12 @@
   }
   // 세 번 딸깍으로 고르는 줄: 줄바꿈과 줄바꿈 사이
   function lineAt(s, i) { let a = i, b = i; while (a > 0 && s[a - 1] !== '\n') a--; while (b < s.length && s[b] !== '\n') b++; return [a, b]; }
-  const FOLDERS = { desktop: ['🖥️', '바탕화면'], docs: ['📄', '문서'], down: ['⬇️', '다운로드'], pics: ['🖼️', '사진'], usb: ['💾', 'USB (E:)'], trash: ['🗑️', '휴지통'] };
+  const I = window.WINUI.icon, G = window.WINUI.glyph;
+  const FOLDERS = { desktop: [I('desktop'), '바탕 화면'], docs: [I('docs'), '문서'], down: [I('down'), '다운로드'], pics: [I('pics'), '사진'], usb: [I('usb'), 'USB (E:)'], trash: [I('trash'), '휴지통'] };
   const SIDE = ['desktop', 'docs', 'down', 'pics', 'usb'];
-  const APP = { explorer: ['📁', '파일 탐색기'], browser: ['🧭', '브라우저'], note: ['📝', '메모장'], err: ['⚠️', '학습앱'] };
+  const APP = { explorer: [I('explorer'), '파일 탐색기'], browser: [I('browser'), '브라우저'], note: [I('note'), '메모장'], err: [I('err'), '학습앱'] };
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const ficon = (n) => /\.hwp$/.test(n) ? '<i class="ic-file hwp">HWP</i>' : /\.png$/.test(n) ? '<i class="ic-file png">PNG</i>' : '<i class="ic-file">TXT</i>';
+  const ficon = (n) => I(window.WINUI.fileIcon(n));
 
   /* 작은 운영체제 한 벌. spec.on(ev, arg, os) 로 출동이 일을 듣고, spec.done(os) 가 참이면 해결. */
   function makeOS(api, spec) {
@@ -57,7 +58,7 @@
     let order = [], menu = null, last = { key: null, t: 0 }, drag = null, sel = null, selDrag = null, fileDrag = null, boxDrag = null, clicks = null;
     const root = div('d-desk k-desk', null, api.screen);
     const wh = WH - (spec.kb ? KBH : 0), rootH = H - (spec.kb ? KBH : 0);
-    if (spec.kb) root.style.bottom = KBH + 'px';
+    if (spec.kb) { root.style.bottom = KBH + 'px'; root.classList.add('kb'); }
     const os = { fs, wins, api, root, dlg: null, flags: {}, mods: { ctrl: false, alt: false, shift: false, win: false }, fsel: new Set(), clip: null, switcher: null, snip: null, toastMsg: null };
     const on = (ev, arg) => spec.on ? spec.on(ev, arg, os) : undefined; // false 를 돌려주면 되돌릴 수 없는 일(비우기·영구 삭제)을 막는다
 
@@ -114,8 +115,8 @@
         at = now;
         w.text = ta.value; w.dirty = true; readArea(); api.touch();
         // 한글 조합이 끊기지 않게 화면을 다시 그리지 않고 * 표시만 바꾼다
-        el.querySelector('.d-win-title span').textContent = `📝 *${w.file || '제목 없음'} - 메모장`;
-        const tb = el.querySelector('.k-tab.on'); if (tb) tb.textContent = tabName(w, true);
+        const tb = el.querySelector('.k-tab.on .k-tt'); if (tb) tb.textContent = spec.edit ? tabText(w, true) : tabName(w, true);
+        const sb = el.querySelector('.w-count'); if (sb) sb.textContent = (w.text || '').length + '자';
       });
       ta.addEventListener('keyup', readArea); ta.addEventListener('select', readArea);
       ta.addEventListener('pointerdown', (e) => {
@@ -124,12 +125,24 @@
         window.addEventListener('pointerup', () => setTimeout(() => { if (!ta.isConnected) return; readArea(); if (el.style.zIndex === '40') after(); }, 0), { once: true });
       });
       ta.addEventListener('contextmenu', (e) => { e.preventDefault(); readArea(); const [x, y] = localXY(e); editMenu(x, y); });
-      el.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); readArea(); tabsOf(); showTab(+t.dataset.tab); focus('note'); after(); }));
+      el.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); readArea(); tabsOf(); showTab(+t.dataset.tab); focus('note'); after(); if (!w.max && !w.full) { drag = { id: 'note', sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false, snap: w.snap || null, side: null }; trackDrag(); } }));
     }
+    const NB = (k) => `<b class="w-nb w-nb-${k}"${k === 'fwd' ? '' : ` data-x="${k}"`}>${G(k)}</b>`; // 주소 줄의 작은 단추
+    const capBtns = (id, w) => `<span class="d-win-btns"><b data-w="min" data-k="btn-min-${id}" title="최소화">${G('min')}</b><b data-w="max" data-k="btn-max-${id}" title="${w.max ? '이전 크기로' : '최대화'}">${G(w.max ? 'restore' : 'max')}</b><b data-w="close" class="x" data-k="btn-close-${id}" title="닫기">${G('close')}</b></span>`;
+    // 맨 윗줄: 탐색기·브라우저·메모장은 윈도우 11처럼 탭이 제목 표시줄에 들어간다
+    function titleBar(id, w, icon, title) {
+      if (id === 'err') return `<span class="w-ttl">${icon}<em class="k-tt">${esc(title)}</em></span>`;
+      const tabs = id === 'note' && spec.edit
+        ? `<div class="k-tabs">${tabsOf().map((t, i) => `<span class="k-tab${i === w.tab ? ' on' : ''}" data-tab="${i}" data-k="tab-${esc(t.file || '새 글')}" title="${esc(t.file || '제목 없음')}">${APP.note[0]}<em class="k-tt">${esc(tabText(t, t.dirty))}</em></span>`).join('')}</div>`
+        : `<span class="k-tab on">${icon}<em class="k-tt">${esc(title)}</em>${w.max || w.snap || w.x + w.w <= W ? `<b class="w-tabx${id === 'note' && w.dirty ? ' dirty' : ''}" data-x="tabx" title="탭 닫기">${G('close')}</b>` : ''}</span>`;
+      return `${tabs}<b class="w-plus" data-x="tab">${G('plus')}</b><i class="w-drag"></i>`;
+    }
+    // 탭이 셋 이상이면, 같은 낱말로 시작하는 이름은 그 낱말을 줄여 서로 다른 뒷부분이 보이게 한다
+    const tabText = (t, dirty) => { const all = tabsOf().map(x => tabName(x)), n = tabName(t), h = n.split(' ')[0] + ' '; return (dirty ? '*' : '') + (t.file && all.length > 2 && n.length > h.length && all.filter(x => x.startsWith(h)).length > 1 ? '…' + n.slice(h.length) : n); };
     const tabName = (t, dirty) => (dirty ? '*' : '') + (t.file || '제목 없음').replace(/\.txt$/, '');
     function runMenu(mm, act) { mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (ev.button !== 0) return; closeMenu(); act(it.dataset.m); after(); })); }
     const KEYS = { undo: 'Ctrl+Z', cut: 'Ctrl+X', copy: 'Ctrl+C', paste: 'Ctrl+V', all: 'Ctrl+A' };
-    function editMenu(x, y) { focus('note'); runMenu(openMenu(x, y, [['undo', '실행 취소'], ['-'], ['cut', '잘라 내기'], ['copy', '복사'], ['paste', '붙여넣기'], ['-'], ['all', '모두 선택']]), k => shortcut(KEYS[k])); }
+    function editMenu(x, y) { focus('note'); runMenu(openMenu(x, y, [['undo', '실행 취소'], ['-'], ['cut', '잘라내기'], ['copy', '복사'], ['paste', '붙여넣기'], ['-'], ['all', '모두 선택']]), k => shortcut(KEYS[k])); }
 
     const top = () => { for (let i = order.length - 1; i >= 0; i--) if (!wins[order[i]].min) return order[i]; return null; };
     os.top = top;
@@ -168,8 +181,11 @@
     function closeMenu() { if (menu) { menu.remove(); menu = null; } }
     function openMenu(x, y, items) {
       closeMenu();
-      menu = div('d-menu k-menu', items.map(([k, t]) => k === '-' ? '<hr>' : `<div data-k="menu-${k}" data-m="${k}">${t}</div>`).join(''), root);
-      menu.style.left = Math.min(x, W - 200) + 'px'; menu.style.top = Math.min(y, wh - items.length * 36) + 'px';
+      const note = items.some(i => i[0] === 'quit' || i[0] === 'undo'), NK = { save: 'Ctrl+S', undo: 'Ctrl+Z', cut: 'Ctrl+X', copy: 'Ctrl+C', paste: 'Ctrl+V', all: 'Ctrl+A' }; // 메모장 메뉴는 그림 없이 글과 단축키
+      const row = ([k, t]) => k === '-' ? '<hr>' : `<div data-k="menu-${k}" data-m="${k}">${note ? '' : window.WINUI.menuIcon(k)}<span>${t}</span>${note && NK[k] ? `<em class="w-key">${NK[k]}</em>` : ''}</div>`;
+      const acts = items.some(i => i[0] === 'rename') ? ['cut', 'copy', 'rename', 'del'].map(k => items.find(i => i[0] === k)).filter(Boolean) : [];
+      menu = div('d-menu k-menu', (acts.length ? `<section class="w-acts">${acts.map(row).join('')}</section><hr>` : '') + items.filter(i => !acts.length || (i[0] !== '-' && !acts.includes(i))).map(row).join(''), root);
+      menu.style.left = Math.max(2, Math.min(x, W - menu.offsetWidth - 4)) + 'px'; menu.style.top = Math.max(2, Math.min(y, wh - menu.offsetHeight - 4)) + 'px';
       return menu;
     }
     const localXY = (e) => { const r = api.screen.getBoundingClientRect(), sc = scale(); return [(e.clientX - r.left) / sc - 14, (e.clientY - r.top) / sc - 14]; };
@@ -212,7 +228,7 @@
         let pv = root.querySelector('.k-snapprev');
         if (!side) { if (pv) pv.remove(); }
         else {
-          if (!pv) pv = div('k-snapprev', null, root);
+          if (!pv) { pv = div('k-snapprev', null, root); if (el) el.style.zIndex = 46; }
           pv.style.left = (side === 'R' ? W / 2 : 0) + 'px'; pv.style.width = (side === 'T' ? W : W / 2) + 'px'; pv.style.height = wh + 'px';
         }
       }
@@ -245,7 +261,7 @@
       // 바탕화면 아이콘: 휴지통 + 바탕화면 파일
       const icons = [['trash', '휴지통']].concat(fs.desktop.map(n => ['f', n]));
       icons.forEach(([k, name], i) => {
-        const art = k === 'trash' ? '<i class="ic-trash"></i>' : ficon(name);
+        const art = k === 'trash' ? I('trash') : ficon(name);
         const n = div('d-icon' + (k === 'trash' && fs.trash.length ? ' full' : '') + (sel === 'icon-' + name ? ' sel' : ''), `${art}<span>${esc(name)}</span>`, root);
         n.dataset.k = 'icon-' + (k === 'trash' ? 'trash' : name);
         n.style.left = (16 + Math.floor(i / 4) * 104) + 'px'; n.style.top = (14 + (i % 4) * 104) + 'px';
@@ -258,7 +274,7 @@
       // 창 (뒤 → 앞)
       order.forEach((id, zi) => {
         const w = wins[id];
-        const el = div('d-win k-win' + (top() === id ? ' on' : '') + (w.max ? ' max' : ''), null, root);
+        const el = div('d-win k-win' + (top() === id ? ' on' : '') + (w.max ? ' max' : w.snap ? ' snap' : ''), null, root);
         el.dataset.k = 'win-' + id;
         if (w.min) el.style.display = 'none';
         if (w.full) { el.classList.add('full'); el.style.left = '0px'; el.style.top = '0px'; el.style.width = W + 'px'; el.style.height = rootH + 'px'; }
@@ -266,9 +282,8 @@
         else if (w.snap) { el.style.left = (w.snap === 'L' ? 0 : W / 2) + 'px'; el.style.top = '0px'; el.style.width = (W / 2) + 'px'; el.style.height = wh + 'px'; }
         else { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
         el.style.zIndex = 10 + zi;
-        const title = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? `${w.dirty ? '*' : ''}${w.file || '제목 없음'} - 메모장` : (w.title || '브라우저');
-        el.innerHTML = `<div class="d-win-title" data-k="title-${id}"><span>${(id === 'explorer' ? FOLDER[w.folder][0] : APP[id][0])} ${esc(title)}</span>
-          <span class="d-win-btns"><b data-w="min" data-k="btn-min-${id}" title="최소화">—</b><b data-w="max" data-k="btn-max-${id}" title="${w.max ? '이전 크기로' : '최대화'}">${w.max ? '❐' : '▢'}</b><b data-w="close" class="x" data-k="btn-close-${id}" title="닫기">✕</b></span></div>
+        const title = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? `${w.dirty ? '*' : ''}${w.file || '제목 없음'}` : (w.title || '브라우저');
+        el.innerHTML = `<div class="d-win-title" data-k="title-${id}">${titleBar(id, w, id === 'explorer' ? FOLDER[w.folder][0] : APP[id][0], title)}${capBtns(id, w)}</div>
           <div class="k-body">${body(w)}</div>`;
         el.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || e.target.closest('[data-w], .k-ta')) return;
@@ -280,11 +295,25 @@
         });
         const tt = el.querySelector('.d-win-title');
         tt.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0 || e.target.closest('[data-w]')) return;
+          if (e.button !== 0 || e.target.closest('[data-w],[data-x]')) return;
           tapTwice('title-' + id, () => { if (!w.max && !w.full) { drag = { id, sx: e.clientX, sy: e.clientY, x: w.x, y: w.y, moved: false, snap: w.snap || null, side: null }; trackDrag(); } }, () => { drag = null; winAct(id, 'max'); });
         });
         el.querySelectorAll('[data-w]').forEach(b => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.button === 0) winAct(id, b.dataset.w); }));
         wire(el, w);
+        el.querySelectorAll('[data-x]').forEach(b => b.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return; const x = b.dataset.x;
+          if (x === 'tabx' && (w.max || w.snap || w.x + w.w <= W)) { e.stopPropagation(); winAct(id, 'close'); return; }
+          if (x === 'tabx') { api.tip('창이 화면 밖으로 나가 있어요. 제목 표시줄을 잡고 먼저 안쪽으로 끌어와요.'); return; }
+          if (spec.edit && x === 'tab' && id === 'note') { e.stopPropagation(); readArea(); newTab({}); focus('note'); after(); return; }
+          if ((spec.edit || spec.free) && id === 'explorer' && x === 'del') { // 휴지통 단추
+            e.stopPropagation(); focus('explorer'); const ns = [...os.fsel].filter(n => fs[w.folder].includes(n)); if (!ns.length) { api.tip('먼저 파일을 골라요.'); return; }
+            ns.forEach(n => { fs[w.folder] = fs[w.folder].filter(y => y !== n); fs.trash.push({ name: n, from: w.folder }); carry(n, w.folder, 'trash'); on('deleteFile', n); }); os.fsel.clear(); after(); return;
+          }
+          if ((spec.edit || spec.free) && id === 'explorer' && KEYS[x]) { e.stopPropagation(); focus('explorer'); shortcut(KEYS[x]); after(); return; }
+          api.tip(spec.kb && KEYS[x] ? '이번엔 단추 대신 단축키로 해 봐요!' : '그 단추는 이번 출동에서 쓰지 않아요.');
+        }));
+        const fl = id === 'explorer' && !w.min && el.querySelector('.k-list');
+        if (fl) { if (w.lsAt === w.folder) fl.scrollTop = w.ls; w.lsAt = w.folder; w.ls = fl.scrollTop; fl.addEventListener('scroll', () => { if (fl.isConnected) w.ls = fl.scrollTop; }); }
         if (id === 'note' && spec.edit) wireArea(el, w);
         // 글이 창보다 길면 굴려(스크롤) 본다. 다시 그려도 보던 자리를 지키고, 글이 바뀌면 커서가 보이게 따라간다
         const nt = id === 'note' && !w.min && el.querySelector('.k-text, .k-ta');
@@ -304,13 +333,14 @@
       if (os.dlg) drawDialog();
       if (os.switcher) drawSwitcher();
       if (os.snip) drawSnip();
-      if (os.toastMsg) div('k-toast' + (spec.toastR ? ' r' : ''), os.toastMsg, root);
+      if (os.toastMsg) div('k-toast' + (spec.toastR ? ' r' : ''), toastHtml(os.toastMsg), root);
       // 작업 표시줄 (전체 화면 창이 맨 앞이면 숨는다)
       if (top() && wins[top()].full) return;
-      const tb = div('d-taskbar k-taskbar', `<span class="d-start" data-k="start"><i></i>시작</span>
-        <span class="k-apps">${(spec.pinned || ['explorer', 'browser', 'note']).map(id => `<b class="k-app${wins[id] ? ' run' : ''}${top() === id ? ' on' : ''}" data-k="tb-${id}" title="${APP[id][1]}">${APP[id][0]}<small>${APP[id][1]}</small></b>`).join('')}</span>
-        <span class="d-clock">🔊 3:20</span>`, root);
+      const tb = div('d-taskbar k-taskbar', `<span class="d-start" data-k="start" title="시작"><span class="wi wi-start"></span></span>
+        <span class="k-apps">${(spec.pinned || ['explorer', 'browser', 'note']).map(id => `<b class="k-app${wins[id] ? ' run' : ''}${top() === id ? ' on' : ''}" data-k="tb-${id}" aria-label="${APP[id][1]}">${APP[id][0]}<small>${APP[id][1]}</small></b>`).join('')}</span>
+        <span class="d-clock">${window.WINUI.tray(spec.tray)}</span>`, root);
       tb.querySelectorAll('.k-app').forEach(b => b.addEventListener('pointerdown', (e) => { if (e.button === 0) taskbar(b.dataset.k.slice(3)); }));
+      tb.querySelector('.w-tray').addEventListener('pointerdown', (e) => { if (e.button === 0) api.tip('그 단추는 이번 출동에서 쓰지 않아요.'); });
       tb.querySelector('.d-start').addEventListener('pointerdown', (e) => { if (e.button === 0) api.tip('이번 출동은 시작 단추 없이도 돼요. 화면 아래 작업 표시줄과 창을 살펴봐요.'); });
     }
 
@@ -395,23 +425,24 @@
 
     function body(w) {
       if (w.id === 'note') {
-        if (spec.edit) return `<div class="k-tabs">${tabsOf().map((t, i) => `<span class="k-tab${i === w.tab ? ' on' : ''}" data-tab="${i}" data-k="tab-${esc(t.file || '새 글')}" title="${esc(t.file || '제목 없음')}">${esc(tabName(t, t.dirty))}</span>`).join('')}</div>
-          <div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit" data-k="note-edit">편집</span></div><textarea class="k-ta" data-k="note-ta" spellcheck="false" autocomplete="off" aria-label="메모장 글"></textarea>`;
-        return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-mb="edit">편집</span><span data-mb="view">보기</span></div>${selBlock(w, 'note', w.text, 'k-text')}`;
+        if (spec.edit) return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-k="note-edit" data-mb="edit">편집</span><span data-mb="view">보기</span><b class="w-gear" data-x="gear">${G('gear')}</b></div><textarea class="k-ta" data-k="note-ta" spellcheck="false" autocomplete="off" aria-label="메모장 글"></textarea>${w.dense && (w.text || '').split('\n').length > 9 ? '' : `<div class="w-status"><span class="w-count">${(w.text || '').length}자</span><span>100%</span><span>Windows (CRLF)</span><span>UTF-8</span></div>`}`;
+        return `<div class="k-menubar"><span data-k="note-file" data-mb="file">파일</span><span data-k="note-edit" data-mb="edit">편집</span><span data-mb="view">보기</span><b class="w-gear" data-x="gear">${G('gear')}</b></div>${selBlock(w, 'note', w.text, 'k-text')}${w.dense && (w.text || '').split('\n').length > 9 ? '' : `<div class="w-status"><span class="w-count">${(w.text || '').length}자</span><span>100%</span><span>Windows (CRLF)</span><span>UTF-8</span></div>`}`;
       }
       if (w.id === 'browser') {
         if (w.video) return `<div class="k-video">${w.video}</div>`;
         const board = w.board ? `<div class="k-board"><div class="k-board-h">✏️ 질문 올리기 <small>— 선생님께</small></div>
-          <div class="k-board-box${w.boardFocus ? ' on' : ''}" data-k="board-box">${w.boardImg ? `<span class="k-shot${w.boardImg.ok ? ' ok' : ''}">${w.boardImg.ok ? '⚠️ 오류 창 사진' : '🖼️ 다른 곳을 찍은 사진'}</span>` : (w.boardFocus ? '<i class="k-caret"></i>' : '여기를 누르고 붙여 넣어요')}</div>
+          <div class="k-board-box${w.boardFocus ? ' on' : ''}" data-k="board-box">${w.boardImg ? `<span class="k-shot${w.boardImg.ok ? ' ok' : ''}"><i class="w-mini">${w.boardImg.ok ? I('err', 20) : ''}</i>${w.boardImg.ok ? '오류 창 사진' : '다른 곳을 찍은 사진'}</span>` : (w.boardFocus ? '<i class="k-caret"></i>' : '여기를 누르고 붙여 넣어요')}</div>
           <b class="k-btn main" data-k="board-send">올리기</b></div>` : '';
-        return `<div class="k-addr">🔒 ${esc(w.url || '')}</div><div class="k-page">${w.page || ''}${w.quote != null ? selBlock(w, 'quote', w.quote, 'k-quote') : ''}</div>${board}${w.dl ? `<div class="k-dlbar">⬇️ <b>${esc(w.dl)}</b> 다운로드 완료</div>` : ''}`;
+        return `<div class="w-nav">${NB('back')}${NB('fwd')}${NB('reload')}<div class="k-addr">${G('lock')}<span>${esc(w.url || '')}</span>${NB('star')}</div>${NB('more')}</div><div class="k-page">${w.page || ''}${w.quote != null ? selBlock(w, 'quote', w.quote, 'k-quote') : ''}</div>${board}${w.dl ? `<div class="k-dlbar"><small>다운로드</small>${ficon(w.dl)}<span><b>${esc(w.dl)}</b><br>다운로드 완료</span></div>` : ''}`;
       }
-      if (w.id === 'err') return `<div class="k-err"><b>⚠️</b><div><b class="k-err-h">학습앱이 응답하지 않습니다</b><br>오류 코드: <code>LX-404</code><br><small>문제가 계속되면 선생님께 알려 주세요.</small></div></div>`;
+      if (w.id === 'err') return `<div class="k-err"><b>${I('err', 44)}</b><div><b class="k-err-h">학습앱이 응답하지 않습니다</b><br>오류 코드: <code>LX-404</code><br><small>문제가 계속되면 선생님께 알려 주세요.</small></div></div>`;
       const f = w.folder, list = f === 'trash' ? fs.trash : fs[f].map(name => ({ name }));
-      return `<div class="k-exp"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${f === s ? ' on' : ''}" data-k="side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}
+      return `<div class="w-nav">${NB('back')}${NB('fwd')}${NB('up')}${NB('reload')}<div class="k-addr">${FOLDER[f][0]}${G('right1', 10)}<span>${FOLDER[f][1]}</span></div><div class="w-find" data-x="find">${FOLDER[f][1]} 검색${G('search', 13)}</div></div>
+        <div class="w-cmd">${f === 'trash' ? (fs.trash.length ? `<b class="k-tbtn" data-k="trash-empty">${G('del')}휴지통 비우기</b>` : `<b class="k-tbtn off">${G('del')}휴지통 비우기</b>`) : `<b data-x="new" class="w-new">${G('plus')}새로 만들기${G('down1', 9)}</b><hr>${['cut', 'copy', 'paste', 'rename', 'share', 'del'].map(k => `<b data-x="${k}">${G(k)}</b>`).join('')}`}<hr><b data-x="sort">${G('sort')}정렬${G('down1', 9)}</b><b data-x="view">${G('view')}보기${G('down1', 9)}</b><b data-x="more">${G('more')}</b></div>
+        <div class="k-exp"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${f === s ? ' on' : ''}" data-k="side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}
           <div class="k-side-i${f === 'trash' ? ' on' : ''}" data-k="side-trash" data-f="trash">${FOLDER.trash[0]} ${FOLDER.trash[1]}</div></div>
-        <div class="k-main"><div class="k-path">${FOLDER[f][0]} ${FOLDER[f][1]}${f === 'trash' && fs.trash.length ? '<b class="k-tbtn" data-k="trash-empty">휴지통 비우기</b>' : ''}</div>
-          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}${os.clip && os.clip.cut && os.clip.from === f && os.clip.names && os.clip.names.includes(x.name) ? ' cut' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div></div></div>`;
+        <div class="k-main">
+          <div class="k-list">${list.length ? list.map(x => `<div class="k-file${os.fsel.has(x.name) ? ' sel' : ''}${os.clip && os.clip.cut && os.clip.from === f && os.clip.names && os.clip.names.includes(x.name) ? ' cut' : ''}" data-k="file-${esc(x.name)}" data-n="${esc(x.name)}">${ficon(x.name)}<span>${esc(x.name)}</span>${x.from ? `<em>원래 위치: ${FOLDER[x.from][1]}</em>` : ''}</div>`).join('') : '<div class="k-empty">이 폴더는 비어 있습니다.</div>'}</div></div></div><div class="w-status"><span>${list.length}개 항목</span></div>`;
     }
 
     function wire(el, w) {
@@ -458,7 +489,7 @@
           if (spec.kb && m.dataset.mb === 'edit') { api.tip('이번엔 메뉴 대신 단축키로 해 봐요! 아래 화면 키보드를 써도 돼요.'); return; }
           if (m.dataset.mb !== 'file') { api.tip('저장은 ‘파일’ 메뉴에 있어요.'); return; }
           const r = m.getBoundingClientRect(), [x, y] = localXY({ clientX: r.left, clientY: r.bottom });
-          const mm = openMenu(x, y, [['new', '새로 만들기'], ['openf', '열기…'], ['save', '저장'], ['saveas', '다른 이름으로 저장…'], ['-'], ['quit', '끝내기']]);
+          const mm = openMenu(x, y, [['new', '새 탭'], ['openf', '열기'], ['save', '저장'], ['saveas', '다른 이름으로 저장'], ['-'], ['quit', '끝내기']]);
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
@@ -482,7 +513,7 @@
       if (empty) empty.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.stopPropagation(); if (on('emptyTrash') !== false && !os.stopped) { fs.trash = []; after(); } });
       const lst = el.querySelector('.k-list');
       if (lst && w.folder !== 'trash') lst.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.target.closest('.k-file')) return;
+        if (e.button !== 0 || e.target.closest('.k-file') || (e.target === lst && e.offsetX >= lst.clientWidth)) return;
         const [lx, ly] = localXY(e);
         boxDrag = { sx: e.clientX, sy: e.clientY, lx, ly, moved: false };
         trackDrag();
@@ -503,7 +534,7 @@
           e.preventDefault();
           os.fsel = new Set([name]); el.querySelectorAll('.k-file.sel').forEach(x => x.classList.remove('sel')); n.classList.add('sel');
           const [x, y] = localXY(e);
-          const mm = openMenu(x, y, inTrash ? [['restore', '복원'], ['-'], ['purge', '영구 삭제']] : [['openf', '열기'], ...(spec.edit ? [['cut', '잘라 내기'], ['copy', '복사']] : []), ['-'], ['del', '삭제'], ['rename', '이름 바꾸기']]);
+          const mm = openMenu(x, y, inTrash ? [['restore', '복원'], ['-'], ['purge', '영구 삭제']] : [['openf', '열기'], ...(spec.edit ? [['cut', '잘라내기'], ['copy', '복사']] : []), ['-'], ['del', '삭제'], ['rename', '이름 바꾸기']]);
           mm.querySelectorAll('[data-m]').forEach(it => it.addEventListener('pointerdown', (ev) => {
             ev.stopPropagation(); if (ev.button !== 0) return;
             const k = it.dataset.m; closeMenu();
@@ -520,15 +551,19 @@
     }
 
     function drawDialog() {
-      const d = os.dlg, note = wins.note;
-      const box = div('k-dlg' + (spec.kb ? ' kb' : ''), `<div class="d-win-title"><span>💾 다른 이름으로 저장</span></div>
+      const d = os.dlg, note = wins.note, isTxt = (n) => /\.txt$/.test(n);
+      const box = div('k-dlg' + (spec.kb ? ' kb' : ''), `<div class="d-win-title"><span class="w-ttl">${APP.note[0]}<em>다른 이름으로 저장</em></span><span class="d-win-btns"><b class="x" data-k="dlg-x" title="닫기">${G('close')}</b></span></div>
         <div class="k-dlg-body"><div class="k-side">${SIDE.map(s => `<div class="k-side-i${d.folder === s ? ' on' : ''}" data-k="dlg-side-${s}" data-f="${s}">${FOLDER[s][0]} ${FOLDER[s][1]}</div>`).join('')}</div>
-          <div class="k-main"><div class="k-where">저장 위치: <b>${FOLDER[d.folder][0]} ${FOLDER[d.folder][1]}</b></div>
-            <div class="k-list small">${fs[d.folder].length ? fs[d.folder].map(n => `<div class="k-file dim">${ficon(n)}<span>${esc(n)}</span></div>`).join('') : '<div class="k-empty">비어 있어요</div>'}</div>
+          <div class="k-main"><div class="k-where">저장 위치: <b>${FOLDER[d.folder][0]}${FOLDER[d.folder][1]}</b></div>
+            <div class="k-list small">${fs[d.folder].some(isTxt) ? fs[d.folder].filter(isTxt).map(n => `<div class="k-file dim">${ficon(n)}<span>${esc(n)}</span></div>`).join('') : `<div class="k-empty">${fs[d.folder].length ? '일치하는 항목이 없습니다.' : '이 폴더는 비어 있습니다.'}</div>`}</div>
             <label class="k-name">파일 이름 <input data-k="dlg-name" value="${esc(d.name)}" spellcheck="false"></label>
+            <div class="k-name w-type">파일 형식 <span>텍스트 문서 (*.txt)${G('down1', 10)}</span></div>
             <div class="k-dlg-btns"><b data-k="dlg-save" class="k-btn main">저장</b><b data-k="dlg-cancel" class="k-btn">취소</b></div></div></div>`, root);
       box.querySelectorAll('[data-f]').forEach(s => s.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; d.name = box.querySelector('input').value; d.folder = s.dataset.f; on('dlgFolder', d.folder); after(); }));
       box.querySelector('[data-k=dlg-cancel]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; os.dlg = null; on('dlgCancel'); after(); });
+      box.querySelector('[data-k=dlg-x]').addEventListener('pointerdown', (e) => { if (e.button !== 0) return; os.dlg = null; on('dlgCancel'); after(); });
+      box.querySelector('.w-type span').addEventListener('pointerdown', () => api.tip('파일 형식은 그대로 두면 돼요.'));
+      box.querySelector('.k-where b').addEventListener('pointerdown', () => api.tip('저장 위치는 왼쪽 목록에서 폴더를 눌러 바꿔요.'));
       box.querySelector('[data-k=dlg-save]').addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         let name = box.querySelector('input').value.trim() || '제목 없음';
@@ -588,6 +623,8 @@
       (w.undo = w.undo || []).push(s);
       w.text = s.slice(0, lo) + ins + s.slice(hi); w.sel = null; w.caret = { key: 'note', i: lo + ins.length }; w.dirty = true;
     }
+    const TICON = { '📋': [G('paste'), '클립보드'], '✂️': [G('cut'), '캡처 도구'], '🔔': [G('bell'), '알림'], '💾': [I('note'), '메모장'], '📁': [I('explorer'), '파일 탐색기'], '🗑️': [I('trash'), '휴지통'], '♻️': [I('trash'), '휴지통'] };
+    const toastHtml = (m) => { const k = Object.keys(TICON).find(x => m.startsWith(x)); return k ? `<small>${TICON[k][0]}${TICON[k][1]}</small><span>${m.slice(k.length).trim()}</span>` : `<span>${m}</span>`; };
     // 알림은 혼자 사라진다 (화면 전체를 다시 그리지 않아 끌던 것이 끊기지 않게)
     function toast(msg) { os.toastMsg = msg; api.after(1900, () => { if (os.toastMsg === msg) { os.toastMsg = null; const t = root.querySelector('.k-toast'); if (t) t.remove(); } }); }
     os.toast = toast;
@@ -695,13 +732,23 @@
       const sw = os.switcher;
       const box = div('k-switch', `<div class="k-switch-cap">Alt 를 누른 채 Tab 으로 고르고, Alt 를 놓으면 그 창으로!</div><div class="k-switch-row">${sw.list.map((id, i) => {
         const w = wins[id], nm = id === 'explorer' ? FOLDER[w.folder][1] : id === 'note' ? (w.file || '메모장') : (w.title || APP[id][1]);
-        return `<div class="k-sw${i === sw.i ? ' on' : ''}" data-k="sw-${id}" data-id="${id}"><b>${APP[id][0]}</b><span>${esc(nm)}</span></div>`; }).join('')}</div>`, root);
+        return `<div class="k-sw${i === sw.i ? ' on' : ''}" data-k="sw-${id}" data-id="${id}"><b>${APP[id][0]}<span>${esc(nm)}</span></b><div class="w-thumb"></div></div>`; }).join('')}</div>`, root);
+      const size = (w) => w.full ? [W, rootH] : w.max ? [W, wh] : w.snap ? [W / 2, wh] : [w.w, w.h];
+      const k0 = Math.min(118, (W - 90 - sw.list.length * 32) / sw.list.reduce((a, id) => { const s = size(wins[id]); return a + s[0] / s[1]; }, 0));
+      box.querySelectorAll('.k-sw').forEach(c => {
+        const [tw, th] = size(wins[c.dataset.id]), t = c.querySelector('.w-thumb'), n = root.querySelector(`[data-k="win-${c.dataset.id}"]`).cloneNode(true);
+        [n, ...n.querySelectorAll('*')].forEach(x => { ['data-k', 'title', 'id'].forEach(a => x.removeAttribute(a)); x.classList.remove('hint-glow'); });
+        const ta = n.querySelector('.k-ta'); if (ta) ta.value = wins.note.text || '';
+        t.style.width = Math.round(tw * k0 / th) + 'px'; t.style.height = Math.round(k0) + 'px';
+        n.style.cssText = `left:0;top:0;width:${tw}px;height:${th}px;transform:scale(${k0 / th});transform-origin:0 0`; t.appendChild(n);
+      });
       box.querySelectorAll('[data-id]').forEach(c => c.addEventListener('pointerdown', (e) => { if (e.button === 0) { e.stopPropagation(); pickSwitch(c.dataset.id); } }));
     }
 
     /* Win + Shift + S: 화면을 끌어서 네모로 찍는다 */
     function drawSnip() {
-      const ov = div('k-snip', '<div class="k-snipbar">✂️ 찍을 곳을 <b>끌어서</b> 네모로 골라요</div><div class="k-sniprect"></div>', root);
+      const ov = div('k-snip', '<div class="k-sniprect"></div><div class="k-snipbar"><i class="w-mode"></i><span>찍을 곳을 <b>끌어서</b> 네모로 골라요</span><b class="w-snipx" data-k="snip-x" title="그만두기">' + G('close') + '</b></div>', root);
+      ov.querySelector('.k-snipbar').addEventListener('pointerdown', (ev) => { ev.stopPropagation(); if (ev.button === 0 && ev.target.closest('.w-snipx')) { shortcut('Esc'); after(); } });
       const e = wins.err;
       if (e && !e.min) {
         div('k-snipa', '', ov).dataset.k = 'snip-a'; div('k-snipa', '', ov).dataset.k = 'snip-b';
@@ -805,7 +852,7 @@
     if (!b) return;
     const on = keysLocked();
     b.classList.toggle('on', on);
-    b.innerHTML = on ? '✅ 진짜 Win·Alt 키도 돼요 <small>나가기: Esc 꾹</small>' : '⛶ 진짜 Win·Alt 키로 연습 <small>(전체 화면)</small>';
+    b.innerHTML = on ? window.WINUI.glyph('check', 14) + ' 진짜 Win·Alt 키도 돼요 <small>나가기: Esc 꾹</small>' : '⛶ 진짜 Win·Alt 키로 연습 <small>(전체 화면)</small>';
   }
   async function lockKeys(os) {
     try {
@@ -884,7 +931,7 @@
     okMsg: '화면 가득 커졌어요! 글이 다 보여요.',
     hint: () => 'btn-max-note',
     on(ev, a, os) {
-      if (ev === 'close' && a === 'note') os.api.wrong('✕는 창을 닫아요! 작업 표시줄의 📝 메모장을 눌러 다시 열고, ▢ 를 눌러요.');
+      if (ev === 'close' && a === 'note') os.api.wrong('✕는 창을 닫아요! 작업 표시줄의 <i class="wi wi-note"></i> 메모장을 눌러 다시 열고, ▢ 를 눌러요.');
       if (ev === 'min' && a === 'note') os.api.tip('—는 창을 아래로 내려요. 작업 표시줄에서 다시 꺼내고, 크게 하는 단추는 ▢ 예요.');
     }
   });
@@ -903,7 +950,7 @@
   const DOWN = {
     files: { down: ['가정통신문.hwp', '과학 학습지.hwp', '체험학습 사진.png'], docs: ['독서 감상문.txt', '모둠 발표.txt'], pics: ['운동회.png'] },
     setup(os) { os.open('browser', { title: '하나중학교 누리집', url: 'school.hana.kr', page: '<h4>🏫 과학 자료실</h4><p>📎 과학 학습지.hwp <u>내려받기</u></p>', dl: '과학 학습지.hwp', x: 160, y: 40, w: 520, h: 300 }); },
-    goal: (os) => stepLine(os.wins.explorer, '1️⃣', '📁 <b>파일 탐색기</b> 열기') + '<br>' + stepLine(os.flags.downSeen, '2️⃣', '받은 파일이 가는 폴더 찾기') + '<br>' + stepLine(os.flags.opened, '3️⃣', '<b>과학 학습지</b>를 두 번 눌러 열기'),
+    goal: (os) => stepLine(os.wins.explorer, '1️⃣', '<i class="wi wi-explorer"></i> <b>파일 탐색기</b> 열기') + '<br>' + stepLine(os.flags.downSeen, '2️⃣', '받은 파일이 가는 폴더 찾기') + '<br>' + stepLine(os.flags.opened, '3️⃣', '<b>과학 학습지</b>를 두 번 눌러 열기'),
     done: (os) => os.flags.opened,
     okMsg: '학습지가 열렸어요! 받은 파일은 다운로드 폴더에 있어요.',
     hint: (os) => !os.wins.explorer || os.wins.explorer.min ? 'tb-explorer' : os.wins.explorer.folder !== 'down' ? 'side-down' : 'file-과학 학습지.hwp',
@@ -1181,7 +1228,7 @@
   CASE.ready = (os) => !!verReady(os) || os.fs.usb.length > 0;
   D.caseVersion = keyDrill({
     edit: true, texts: VER, noteAt: { x: 438, y: 6, w: 394, h: 326 }, saveName: '우리 모둠 보고서.txt',
-    folders: { usb: ['📮', '제출함'] },
+    folders: { usb: [I('folder'), '제출함'] },
     files: { desktop: ['보고서 최종.txt'], docs: ['보고서 진짜최종.txt', '보고서 최종 수정.txt'], down: ['보고서 (1).txt'] },
     setup(os) { os.flags.seen = new Set(); os.open('explorer', { folder: 'docs', x: 6, y: 6, w: 428, h: 326 }); },
     goal: () => '<div class="tr-sub">방법은 자유! 🎯 처럼 되기만 하면 돼요.<br>메모장에는 진짜 키보드로 <b>글을 쓸 수도</b> 있어요.</div>',
@@ -1231,7 +1278,7 @@
   CASE.saved = (os) => !!findNew(os, VDIR.concat('usb'));
   CASE.both = (os) => !!findNew(os, ['usb']) && onPC(os);
   D.caseOffline = keyDrill({
-    edit: true, texts: { ['docs/' + LOCAL]: OLD }, noteAt: { x: 330, y: 8, w: 490, h: 280 }, saveName: LOCAL,
+    edit: true, tray: { net: `<span class="w-netbad">${G('lan')}<i class="os-bdg warn"></i></span>` }, texts: { ['docs/' + LOCAL]: OLD }, noteAt: { x: 330, y: 8, w: 490, h: 280 }, saveName: LOCAL,
     files: { docs: [LOCAL, '수학 오답 노트.hwp'], usb: ['지난 발표.hwp'] },
     setup(os) { os.openDoc('docs', LOCAL); const w = os.wins.note; w.text = OLD + '\n3. (방금 씀) 신호를 10초 늘리자고 제안한다.'; w.dirty = true; w.undo = []; },
     goal: CASE_GOAL,
@@ -1262,6 +1309,7 @@
   const OTHERS = [['docs', '2반 청소 당번.hwp'], ['down', '도서관 안내.hwp']], OTRASH = '3반 발표 자료.hwp';
   const PCF = ['desktop', 'docs', 'down', 'pics'];
   D.caseTrace = keyDrill({
+    free: true,
     files: { docs: [TAKE[0], '2반 청소 당번.hwp'], down: [TAKE[1], '도서관 안내.hwp'], trash: [{ name: '은채 상담 신청서.hwp', from: 'docs' }, { name: OTRASH, from: 'desktop' }] },
     setup(os) { os.open('explorer', { folder: 'docs', x: 130, y: 8, w: 640, h: 318 }); },
     goal: CASE_GOAL,
