@@ -4,7 +4,7 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const { ROADS, ZONES, MISSIONS } = window.DATA;
-  const KEY = 'pcRescue.v1';
+  const KEY = 'pcRescueReal.v1';
 
   /* ---------- 기록 ---------- */
   let save = { stars: {} };

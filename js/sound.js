@@ -4,7 +4,7 @@
   'use strict';
   let ctx = null;
   let on = true;
-  try { on = localStorage.getItem('pcRescue.sound') !== 'off'; } catch (e) { /* 저장소 없음 */ }
+  try { on = localStorage.getItem('pcRescueReal.sound') !== 'off'; } catch (e) { /* 저장소 없음 */ }
 
   function ac() {
     if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); }
@@ -35,7 +35,7 @@
   };
   window.SND = {
     play(name) { if (on && FX[name]) try { FX[name](); } catch (e) { /* 소리 실패는 무시 */ } },
-    toggle() { on = !on; try { localStorage.setItem('pcRescue.sound', on ? 'on' : 'off'); } catch (e) { } return on; },
+    toggle() { on = !on; try { localStorage.setItem('pcRescueReal.sound', on ? 'on' : 'off'); } catch (e) { } return on; },
     get on() { return on; }
   };
 })();
